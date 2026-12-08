@@ -27,15 +27,27 @@ export function initSidebar({ width, collapsed, onChange, onResize }) {
   }
 
   function changeWidth(value) {
+    delete sidebar.dataset.widthTransition;
     width = sidebarWidth(value);
     render();
     onResize();
   }
 
   toggle.addEventListener('click', () => {
+    if (document.documentElement.dataset.motion === 'on'
+      && matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+      sidebar.dataset.widthTransition = 'true';
+    } else {
+      delete sidebar.dataset.widthTransition;
+    }
     collapsed = !collapsed;
     render();
     onChange({ width, collapsed });
+    onResize();
+  });
+  sidebar.addEventListener('transitionend', (event) => {
+    if (event.target !== sidebar || event.propertyName !== 'width') return;
+    delete sidebar.dataset.widthTransition;
     onResize();
   });
   divider.addEventListener('keydown', (event) => {
@@ -54,6 +66,7 @@ export function initSidebar({ width, collapsed, onChange, onResize }) {
   divider.addEventListener('pointerdown', (event) => {
     if (event.button !== 0 || drag) return;
     event.preventDefault();
+    delete sidebar.dataset.widthTransition;
     divider.focus();
     divider.setPointerCapture(event.pointerId);
     drag = { id: event.pointerId, x: event.clientX, width };
@@ -70,6 +83,7 @@ export function initSidebar({ width, collapsed, onChange, onResize }) {
   render();
   return {
     set(next) {
+      delete sidebar.dataset.widthTransition;
       width = sidebarWidth(next.width);
       collapsed = next.collapsed === true;
       render();

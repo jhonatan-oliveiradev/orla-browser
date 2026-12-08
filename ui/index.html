@@ -73,6 +73,11 @@
           <p role="status">Restauramos a última cópia disponível das suas abas e espaços.</p>
           <button id="session-recovery-dismiss" type="button">Dispensar</button>
         </div>
+        <div id="pomodoro-notice" class="pomodoro-notice" hidden>
+          <span id="pomodoro-notice-text" role="status"></span>
+          <button id="pomodoro-notice-open" type="button">Ver Pomodoro</button>
+          <button id="pomodoro-notice-dismiss" type="button">Dispensar</button>
+        </div>
         <form id="find-bar" role="search" aria-label="Buscar nesta página" hidden>
           <span data-static-icon="search" aria-hidden="true"></span>
           <input id="find-query" type="search" aria-label="Texto para localizar" placeholder="Buscar nesta página" maxlength="1024" autocomplete="off" spellcheck="false">
@@ -157,7 +162,7 @@
               </section>
               <section id="pomodoro" class="home-card timer-card" aria-labelledby="pomodoro-title">
                 <div class="widget-heading">
-                  <h2 id="pomodoro-title">Pomodoro</h2>
+                  <h2 id="pomodoro-title" tabindex="-1">Pomodoro</h2>
                   <div class="timer-modes" role="group" aria-label="Modo do Pomodoro">
                     <button type="button" data-pomodoro-mode="focus" aria-pressed="true">Foco</button>
                     <button type="button" data-pomodoro-mode="rest" aria-pressed="false">Pausa</button>
@@ -393,6 +398,21 @@
         <button type="submit">Criar</button>
       </div>
     </form>
+    <details id="workspace-link-panel" class="workspace-form">
+      <summary>Criar espaço a partir de links</summary>
+      <form aria-label="Criar espaço a partir de links">
+        <label for="workspace-link-name">Nome do novo espaço</label>
+        <input id="workspace-link-name" maxlength="40" required autocomplete="off" placeholder="Ex. Pesquisa">
+        <label for="workspace-link-input">Links (um HTTP ou HTTPS por linha)</label>
+        <textarea id="workspace-link-input" rows="4" required autocomplete="off" spellcheck="false" aria-describedby="workspace-link-hint" placeholder="https://exemplo.com/"></textarea>
+        <p id="workspace-link-hint">Até 100 linhas e 20.000 caracteres. Os links não são abertos durante a importação.</p>
+        <p id="workspace-link-preview" role="status" aria-atomic="true"></p>
+        <div class="dialog-actions">
+          <button id="workspace-link-review" type="submit">Revisar links</button>
+          <button id="workspace-link-confirm" type="button" class="primary" disabled>Criar espaço</button>
+        </div>
+      </form>
+    </details>
     <form id="workspace-rename-form" class="workspace-form">
       <label for="workspace-rename-name">Nome do espaço atual</label>
       <div class="workspace-fields">

@@ -3,7 +3,7 @@ const timeFormat = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '
 const zoneFormat = new Intl.DateTimeFormat('pt-BR', { timeZoneName: 'short' });
 const dateFormat = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'full' });
 
-export function initHome(refreshResume) {
+export function initHome(refreshResume, pomodoroOptions) {
   const tabList = document.querySelector('.home-nav');
   const tabs = [...tabList.querySelectorAll('[role="tab"]')];
   const clock = document.getElementById('widget-clock');
@@ -11,8 +11,8 @@ export function initHome(refreshResume) {
   const zoneLabel = document.getElementById('widget-zone');
   const home = document.getElementById('home');
   const widgets = document.getElementById('home-widgets');
-  const showPomodoro = initPomodoro(document.getElementById('pomodoro'));
-  const refreshPomodoro = () => showPomodoro(!home.hidden && !widgets.hidden);
+  const pomodoro = initPomodoro(document.getElementById('pomodoro'), pomodoroOptions);
+  const refreshPomodoro = () => pomodoro.show(!home.hidden && !widgets.hidden);
   const observe = new MutationObserver(refreshPomodoro);
   observe.observe(home, { attributes: true, attributeFilter: ['hidden'] });
   observe.observe(widgets, { attributes: true, attributeFilter: ['hidden'] });
@@ -59,5 +59,13 @@ export function initHome(refreshResume) {
     tabs[nextIndex].focus();
   });
 
-  return () => selectTab(tabs[0]);
+  return {
+    reset: () => selectTab(tabs[0]),
+    showPomodoro() {
+      selectTab(document.getElementById('home-widgets-tab'));
+      pomodoro.acknowledge();
+      document.getElementById('pomodoro-title').focus();
+    },
+    pomodoro,
+  };
 }

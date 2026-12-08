@@ -13,6 +13,7 @@ mod shortcuts;
 #[cfg(windows)]
 mod site_events;
 mod search;
+mod pomodoro;
 
 use serde::Serialize;
 use tauri::{
@@ -273,6 +274,7 @@ fn main() {
             site_events::download_history,
             site_events::tab_preview,
             search::search_web,
+            pomodoro::set_pomodoro_alarm,
         ])
         .run(tauri::generate_context!())
         .expect("Não foi possível iniciar o Orla Browser");

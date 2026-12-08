@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { timerState, secondsLeft, startTimer, pauseTimer, resetTimer } from '../ui/pomodoro.js';
+import { timerState, secondsLeft, startTimer, pauseTimer, resetTimer, finishCycle } from '../ui/pomodoro.js';
 
 test('uses real deadlines and persists pause/reopen without losing time', () => {
   const initial = resetTimer('focus');
@@ -20,4 +20,14 @@ test('a completed cycle waits and uses the other mode only on explicit start', (
   assert.equal(rest.mode, 'rest');
   assert.equal(secondsLeft(rest, 1700_000), 300);
   assert.deepEqual(timerState({ mode: 'wrong', remaining: -1, deadline: 'garbage' }, 0), resetTimer('focus'));
+});
+
+test('only a matching elapsed deadline completes and yields a notice exactly once', () => {
+  const state = startTimer(resetTimer('focus'), 500);
+  assert.equal(finishCycle(state, state.deadline - 1, state.deadline), null);
+  assert.equal(finishCycle(state, state.deadline, state.deadline - 1), null);
+  const completed = finishCycle(state, state.deadline, state.deadline);
+  assert.deepEqual(completed, { mode: 'focus', remaining: 0, deadline: 0 });
+  assert.equal(finishCycle(completed, state.deadline + 1, state.deadline), null);
+  assert.equal(finishCycle(pauseTimer(state, 501), state.deadline, state.deadline), null);
 });

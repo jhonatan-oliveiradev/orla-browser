@@ -471,7 +471,27 @@ byId('history-delete-all').addEventListener('click', () => {
   historyFilter.focus();
 });
 
-const resetHome = initHome(renderResume);
+const pomodoroNotice = byId('pomodoro-notice');
+const pomodoroNoticeText = byId('pomodoro-notice-text');
+const { reset: resetHome, showPomodoro, pomodoro } = initHome(renderResume, {
+  syncAlarm: (token, delayMs) => {
+    if (tauri) void invoke('set_pomodoro_alarm', { token, delayMs }).catch(() => {});
+  },
+  onNotice: (message) => {
+    if (pomodoroNoticeText.textContent === message) return;
+    pomodoroNotice.hidden = !message;
+    pomodoroNoticeText.textContent = message;
+    queueMicrotask(scheduleLayout);
+  },
+});
+byId('pomodoro-notice-open').addEventListener('click', () => schedule(async () => {
+  if (home.hidden) await openTab();
+  showPomodoro();
+}));
+byId('pomodoro-notice-dismiss').addEventListener('click', () => {
+  pomodoro.acknowledge();
+  address.focus();
+});
 
 function showCurrentAddress() {
   addressDirty = false;
@@ -1051,6 +1071,21 @@ const workspaceControls = initWorkspaces({
     if (workspace) switchWorkspace(workspace);
   }),
   create: (name) => schedule(() => switchWorkspace(newWorkspace(name))),
+  createFromLinks: (name, seed) => schedule(() => {
+    const previous = activeWorkspace;
+    const firstNewId = nextId;
+    const workspace = newWorkspace(name, seed);
+    activeWorkspace = workspace;
+    if (!saveSession()) {
+      activeWorkspace = previous;
+      workspaces.delete(workspace.id);
+      for (let id = firstNewId; id < nextId; id++) tabs.delete(id);
+      nextId = firstNewId;
+      return false;
+    }
+    switchWorkspace(workspace, workspace.activeId, { persist: false });
+    return true;
+  }),
   rename: (name) => schedule(() => {
     activeWorkspace.name = name;
     saveSession();
@@ -1070,7 +1105,7 @@ const workspaceControls = initWorkspaces({
   }),
 });
 
-function switchWorkspace(workspace, tabId = workspace.activeId) {
+function switchWorkspace(workspace, tabId = workspace.activeId, { persist = true } = {}) {
   omnibox.close();
   closeTabPreview();
   activeWorkspace = workspace;
@@ -1078,7 +1113,7 @@ function switchWorkspace(workspace, tabId = workspace.activeId) {
   tabFilter.value = '';
   tabDrag.end();
   showCurrentAddress();
-  saveSession();
+  if (persist) saveSession();
   workspaceControls.close();
 }
 
@@ -1424,7 +1459,7 @@ const sidebarControls = initSidebar({
     const changedMode = settings.collapsed !== sidebarSettings.collapsed;
     sidebarSettings = settings;
     if (changedMode) {
-      setIcon(sidebarToggle, settings.collapsed ? 'sidebarClosed' : 'sidebar', true);
+      setIcon(sidebarToggle, settings.collapsed ? 'sidebarClosed' : 'sidebar', appearance.motion);
       tabFilter.value = '';
       refreshTabList();
     }
@@ -1548,6 +1583,7 @@ if (tauri) {
       createTab(url, false, workspace);
       saveSession();
     }));
+    await tauri.event.listen('orla-pomodoro-complete', ({ payload }) => pomodoro.completed(payload));
     await tauri.event.listen('orla-download', ({ payload }) => downloads.update(payload));
     await tauri.event.listen('orla-download-error', ({ payload }) => downloads.reportError(payload));
     await tauri.event.listen('orla-find', ({ payload }) => find.receive(payload));

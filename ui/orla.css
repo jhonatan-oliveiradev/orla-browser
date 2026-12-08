@@ -160,6 +160,13 @@ body:has(#workspaces-dialog[open]) .workspace-indicator { transform: rotate(180d
 #sidebar-divider { position: absolute; z-index: 1; top: 0; bottom: 0; right: 0; width: 7px; cursor: col-resize; touch-action: none; }
 #sidebar-divider:hover, #sidebar-divider:focus-visible { background: var(--line); }
 #sidebar-divider:focus-visible { outline-offset: -2px; }
+/* Animate layout width, not a transform: the stage ResizeObserver tracks the real
+   viewport through every frame so native WebViews stay alongside the sidebar. */
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-motion="on"] .tab-sidebar[data-width-transition="true"] {
+    transition: width var(--motion-enter) var(--ease-out), padding-inline var(--motion-enter) var(--ease-out);
+  }
+}
 .tab-sidebar[data-collapsed="true"] { width: 56px; padding-inline: 8px; }
 .tab-sidebar[data-collapsed="true"] :is(.sidebar-heading, .tab-filter-field, #reopen-tab, .tab-title) { display: none; }
 .tab-sidebar[data-collapsed="true"] .tab-select { justify-content: center; padding-inline: 0; }
@@ -338,6 +345,15 @@ dialog p { color: var(--muted); }
 #workspaces-list [aria-current] { background: var(--graphite); box-shadow: inset 2px 0 var(--accent); }
 .workspace-form { border-top: 1px solid var(--line); padding-block: 10px; }
 .workspace-form label { display: block; margin-bottom: 6px; color: var(--muted); }
+#workspace-link-panel summary { cursor: pointer; padding-block: 5px; }
+#workspace-link-panel form { margin-top: 8px; }
+#workspace-link-panel :is(input, textarea) {
+  display: block; width: 100%; margin-bottom: 8px; padding: 7px; color: var(--text);
+  background: var(--graphite); border: 1px solid var(--line); border-radius: 6px;
+}
+#workspace-link-panel textarea { resize: vertical; max-height: 28vh; }
+#workspace-link-panel p { font-size: 12px; }
+#workspace-link-preview:empty { display: none; }
 .workspace-fields { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; }
 .workspace-fields :is(input, select) {
   min-width: 0; padding: 8px; border: 1px solid var(--line); border-radius: 6px;
@@ -782,3 +798,13 @@ dialog :is(input, select, button):focus-visible, #find-bar :is(input, button):fo
 .split-pane [aria-current="true"] { color: var(--text); box-shadow: inset 0 -2px var(--accent); background: var(--active-surface); }
 #split-divider { cursor: col-resize; touch-action: none; background: var(--line); }
 #split-divider:hover, #split-divider:focus-visible { background: var(--accent); outline-offset: -2px; }
+
+
+.pomodoro-notice:not([hidden]) {
+  display: flex; align-items: center; gap: 6px 10px; flex-wrap: wrap;
+  padding: 8px 14px; color: var(--text); background: var(--toolbar); border-bottom: 1px solid var(--chrome-line);
+}
+.pomodoro-notice > span { flex: 1 1 170px; }
+.pomodoro-notice button { padding: 5px 9px; border: 1px solid var(--chrome-line); border-radius: 7px; }
+#pomodoro-notice-open { background: var(--active-surface); color: var(--accent); }
+#home-widgets #pomodoro[data-complete] { border-color: var(--accent); }

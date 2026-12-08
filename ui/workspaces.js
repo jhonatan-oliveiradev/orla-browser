@@ -1,6 +1,7 @@
 import { workspaceName } from './session.js';
+import { initWorkspaceLinkImport } from './workspace-link-import.js';
 
-export function initWorkspaces({ open, getState, select, create, rename, move, remove }) {
+export function initWorkspaces({ open, getState, select, create, createFromLinks, rename, move, remove }) {
   const byId = (id) => document.getElementById(id);
   const toggle = byId('workspace-toggle');
   const dialog = byId('workspaces-dialog');
@@ -10,6 +11,7 @@ export function initWorkspaces({ open, getState, select, create, rename, move, r
   const moveForm = byId('workspace-move-form');
   const target = byId('workspace-move-target');
   const removeButton = byId('workspace-remove');
+  initWorkspaceLinkImport(dialog, createFromLinks);
 
   function renderCurrent(name) {
     byId('workspace-name').textContent = name;

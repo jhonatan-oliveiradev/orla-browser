@@ -32,28 +32,40 @@ export function pauseTimer(timer, now) {
   return state.deadline ? { ...state, remaining: state.deadline - now, deadline: 0 } : state;
 }
 
-export function initPomodoro(card) {
+export function finishCycle(state, now, token = state.deadline) {
+  if (!state.deadline || state.deadline !== token || now < state.deadline) return null;
+  return { mode: state.mode, remaining: 0, deadline: 0 };
+}
+
+export function initPomodoro(card, { syncAlarm, onNotice }) {
   const byId = id => card.querySelector('#' + id);
   const time = byId('pomodoro-time');
   const status = byId('pomodoro-status');
   const toggle = byId('pomodoro-toggle');
   const modes = [...card.querySelectorAll('[data-pomodoro-mode]')];
   let state = resetTimer('focus');
+  let pendingNotice = false;
   let interval;
+  let timeout;
   let visible = false;
-  try { state = timerState(JSON.parse(localStorage.getItem(KEY)), Date.now()); } catch { /* Optional storage. */ }
+  try {
+    const saved = JSON.parse(localStorage.getItem(KEY));
+    state = timerState(saved, Date.now());
+    pendingNotice = state.remaining === 0 && (saved?.pendingNotice === true || saved?.deadline > 0);
+  } catch { /* Optional storage. */ }
 
   function save() {
-    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* The current timer still works. */ }
+    try { localStorage.setItem(KEY, JSON.stringify({ ...state, pendingNotice })); } catch { /* The current timer still works. */ }
   }
 
   function draw() {
     const now = Date.now();
-    const next = timerState(state, now);
-    if (state.deadline !== next.deadline) {
-      state = next;
+    const complete = finishCycle(state, now);
+    if (complete) {
+      state = complete;
+      pendingNotice = !visible || document.hidden;
+      clearInterval(interval);
       save();
-      if (!state.deadline) clearInterval(interval);
     }
     const seconds = secondsLeft(state, now);
     const formatted = String(Math.floor(seconds / 60)).padStart(2, '0') + ':' + String(seconds % 60).padStart(2, '0');
@@ -63,35 +75,66 @@ export function initPomodoro(card) {
     for (const button of modes) button.setAttribute('aria-pressed', String(button.dataset.pomodoroMode === state.mode));
     const message = seconds === 0 ? (state.mode === 'focus' ? 'Foco concluído. Hora da pausa.' : 'Pausa concluída.') : '';
     if (status.textContent !== message) status.textContent = message;
+    card.toggleAttribute('data-complete', seconds === 0);
+    onNotice(pendingNotice && !visible ? message : '');
+  }
+
+  function waitForCompletion() {
+    clearTimeout(timeout);
+    if (!state.deadline) return;
+    timeout = setTimeout(() => {
+      draw();
+      if (state.deadline) waitForCompletion();
+    }, Math.max(1, state.deadline - Date.now()));
+  }
+
+  function arm() {
+    const deadline = state.deadline || null;
+    const delay = deadline ? Math.max(0, Math.min(TIMES[state.mode], deadline - Date.now())) : null;
+    syncAlarm(deadline, delay);
+    waitForCompletion();
   }
 
   function show(next) {
     visible = next;
     clearInterval(interval);
-    if (!visible || document.hidden) return;
+    if (visible && !document.hidden && pendingNotice) {
+      pendingNotice = false;
+      save();
+    }
     draw();
-    if (state.deadline) interval = setInterval(draw, 250);
+    if (visible && !document.hidden && state.deadline) interval = setInterval(draw, 250);
+  }
+
+  function commit(next) {
+    state = next;
+    pendingNotice = false;
+    save();
+    arm();
+    show(visible);
   }
 
   for (const button of modes) button.addEventListener('click', () => {
-    if (button.dataset.pomodoroMode === state.mode) return;
-    state = resetTimer(button.dataset.pomodoroMode);
-    save();
-    show(visible);
+    if (button.dataset.pomodoroMode !== state.mode) commit(resetTimer(button.dataset.pomodoroMode));
   });
   toggle.addEventListener('click', () => {
     const now = Date.now();
-    state = timerState(state, now);
-    state = state.deadline ? pauseTimer(state, now) : startTimer(state, now);
-    save();
-    show(visible);
+    commit(state.deadline && state.deadline > now ? pauseTimer(state, now) : startTimer(state, now));
   });
-  byId('pomodoro-reset').addEventListener('click', () => {
-    state = resetTimer(state.mode);
-    save();
-    show(visible);
-  });
+  byId('pomodoro-reset').addEventListener('click', () => commit(resetTimer(state.mode)));
   document.addEventListener('visibilitychange', () => show(visible));
+  arm();
   draw();
-  return show;
+  return {
+    show,
+    completed(token) {
+      if (token !== state.deadline) return;
+      draw();
+    },
+    acknowledge() {
+      pendingNotice = false;
+      save();
+      draw();
+    },
+  };
 }

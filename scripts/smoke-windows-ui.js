@@ -62,6 +62,48 @@
     });
   }
 
+  async function exercisePomodoroAlarm() {
+    const { event, core } = window.__TAURI__;
+    const token = Date.now() + 300;
+    let received = false;
+    const unlisten = await event.listen('orla-pomodoro-complete', ({ payload }) => {
+      if (payload === token) received = true;
+    });
+    try {
+      await core.invoke('set_pomodoro_alarm', { token, delayMs: 300 });
+      await until('O relógio nativo do Pomodoro não emitiu o aviso.', () => received);
+    } finally {
+      await unlisten();
+    }
+  }
+
+  async function exerciseWorkspaceLinks() {
+    const prior = get('#workspace-name').textContent;
+    click('#workspace-toggle');
+    await until('A lista de espaços não abriu.', () => get('#workspaces-dialog').open);
+    get('#workspace-link-panel').open = true;
+    fill('#workspace-link-name', 'Links de teste do Orla');
+    const link = new URL('fila-importada', url).href;
+    fill('#workspace-link-input', [link, link, 'inválido'].join('\n'));
+    click('#workspace-link-review');
+    await until('A prévia dos links não contabilizou as entradas.', () =>
+      contains('#workspace-link-preview', '1 links válidos · 1 repetidos · 1 inválidos'));
+    click('#workspace-link-confirm');
+    await until('O espaço novo não abriu em uma aba em branco.', () =>
+      get('#workspace-name').textContent === 'Links de teste do Orla' &&
+      !get('#workspaces-dialog').open && !get('#home').hidden && get('#address').value === '');
+    await until('A aba importada não foi salva sem abrir a URL.', () => {
+      const snapshot = JSON.parse(localStorage.getItem('orla.session.v1') || '{}');
+      return snapshot.workspaces?.some(space =>
+        space.name === 'Links de teste do Orla' && space.tabs[0] === '' && space.tabs[1] === link && space.activeIndex === 0);
+    });
+    click('#workspace-toggle');
+    await until('A lista de espaços não reabriu.', () => get('#workspaces-dialog').open);
+    const previous = [...get('#workspaces-list').querySelectorAll('button')].find(button => button.querySelector('strong')?.textContent === prior);
+    previous.click();
+    await until('O espaço anterior não voltou com o par de abas.', restoredPair);
+  }
+
   async function exerciseOfflineGame() {
     fill('#address', new URL('/offline-test', url).href);
     get('#address-form').requestSubmit();
@@ -238,6 +280,7 @@
       click('#pomodoro-toggle');
       await until('O Pomodoro não pausou.', () => !contains('#pomodoro-toggle', 'Pausar'));
       click('#pomodoro-reset');
+      await exercisePomodoroAlarm();
 
       await exerciseOfflineGame();
 
@@ -352,6 +395,7 @@
       get('#split-divider').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
       click('#split-left-title');
       await until('A posição do divisor ou a seleção do painel não foram atualizadas.', restoredPair);
+      await exerciseWorkspaceLinks();
     }
     if (get('#widget-notes').value !== 'Nota de teste do Orla') throw new Error('A nota do espaço ficou indisponível.');
     window.orlaSmokeResult = 'ok';
