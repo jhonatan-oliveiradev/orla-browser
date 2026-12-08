@@ -42,6 +42,15 @@
       devtoolsOpen: !get('#devtools-panel').hidden,
       devtools: get('#devtools-status').textContent,
       tree: get('#devtools-tree')?.textContent.trim().slice(0, 300),
+      offline: {
+        open: !get('#offline-view').hidden,
+        activeElement: document.activeElement?.id,
+        focused: document.hasFocus(),
+        visibility: document.visibilityState,
+        play: get('#offline-play-label').textContent,
+        held: get('#offline-duck').hasAttribute('data-held'),
+        message: get('#offline-message').textContent,
+      },
     });
   }
 
@@ -57,6 +66,9 @@
     fill('#address', new URL('/offline-test', url).href);
     get('#address-form').requestSubmit();
     await until('A falha de navegação não abriu o Sinal de Volta.', () => !get('#offline-view').hidden);
+    // The error panel renders before the asynchronous native focus transfer completes.
+    // Wait for browser.js to finish hiding the failed WebView and focus Retry.
+    await until('A aba offline não devolveu o foco ao Orla.', () => document.activeElement === get('#offline-retry'));
     const canvas = get('#offline-game');
     const pixels = canvas.getContext('2d');
     // The top of the packaged track sprite differs from the built-in fallback.
@@ -66,7 +78,9 @@
     });
     const duck = get('#offline-duck');
     click('#offline-play');
-    await until('O Sinal de Volta não iniciou.', () => contains('#offline-play-label', 'Pausar'));
+    await until('O Sinal de Volta não iniciou com foco no jogo.', () => (
+      contains('#offline-play-label', 'Pausar') && document.activeElement === canvas
+    ));
     canvas.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
     await until('O personagem não agachou com a seta para baixo.', () => duck.hasAttribute('data-held'));
     canvas.dispatchEvent(new KeyboardEvent('keyup', { key: 'ArrowDown', bubbles: true }));
