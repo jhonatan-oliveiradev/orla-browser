@@ -1,6 +1,6 @@
 import { initTabDrag } from './tab-drag.js';
 import { reorderTabs } from './tab-order.js';
-import { duckDuckGo, resolveNavigation } from './address.js';
+import { duckDuckGo, externalSearch, resolveNavigation } from './address.js';
 import { planBookmarkImport, readBookmarkFile } from './bookmarks.js';
 import { initProjects } from './projects.js';
 import { initPageActions } from './page-actions.js';
@@ -11,6 +11,7 @@ import { initDownloads } from './downloads.js';
 import { initOffline } from './offline.js';
 import { releaseIcon, setIcon } from './icons.js';
 import { initAppearance } from './appearance.js';
+import { initQuickSetup } from './quick-setup.js';
 import { addVisit, HISTORY_KEY, matchesPage, pageTitle, readHistory, suggestPages } from './history.js';
 import { initOmnibox } from './omnibox.js';
 import { initWebSearch, providerAddress } from './web-search.js';
@@ -71,6 +72,7 @@ let activeWorkspace = workspaces.get(session.activeWorkspaceId);
 let sidebarSettings = session.sidebar;
 let appearance = session.appearance;
 let searchProvider = session.searchProvider;
+let searchEngine = session.searchEngine;
 let addressDirty = false;
 let pending = Promise.resolve();
 let storageFailed = false;
@@ -132,6 +134,7 @@ function saveSession() {
       sidebar: sidebarSettings,
       appearance,
       searchProvider,
+      searchEngine,
     });
     storageFailed = false;
     return true;
@@ -1075,6 +1078,8 @@ const webSearch = initWebSearch({
 
 async function searchWeb(query) {
   if (Array.from(query).length > 300) throw new Error('Digite uma pesquisa de até 300 caracteres.');
+  const external = externalSearch(searchEngine, query);
+  if (external) return go(external);
   if (tabs.get(activeWorkspace.activeId).url) createTab();
   const tab = tabs.get(activeWorkspace.activeId);
   tab.webSearch = searchState(query);
@@ -1260,7 +1265,7 @@ function scheduleLayout() {
   });
 }
 
-initAppearance(appearance, (settings) => {
+const appearanceControls = initAppearance(appearance, (settings) => {
   appearance = settings;
   saveSession();
 });
@@ -1270,7 +1275,7 @@ for (const element of document.querySelectorAll('[data-static-icon]')) {
 }
 const sidebarToggle = byId('tabs-toggle');
 setIcon(sidebarToggle, sidebarSettings.collapsed ? 'sidebarClosed' : 'sidebar');
-initSidebar({
+const sidebarControls = initSidebar({
   ...sidebarSettings,
   onChange(settings) {
     const changedMode = settings.collapsed !== sidebarSettings.collapsed;
@@ -1283,6 +1288,31 @@ initSidebar({
     saveSession();
   },
   onResize: scheduleLayout,
+});
+function currentSetup() {
+  return { appearance, sidebar: sidebarSettings, searchEngine };
+}
+initQuickSetup({
+  getCurrent: currentSetup,
+  openDialog,
+  apply(next) {
+    const previous = currentSetup();
+    appearance = next.appearance;
+    sidebarSettings = next.sidebar;
+    searchEngine = next.searchEngine;
+    if (!saveSession()) {
+      appearance = previous.appearance;
+      sidebarSettings = previous.sidebar;
+      searchEngine = previous.searchEngine;
+      return false;
+    }
+    appearanceControls.set(appearance);
+    sidebarControls.set(sidebarSettings);
+    setIcon(sidebarToggle, sidebarSettings.collapsed ? 'sidebarClosed' : 'sidebar');
+    if (sidebarSettings.collapsed !== previous.sidebar.collapsed) tabFilter.value = '';
+    refreshTabList();
+    return true;
+  },
 });
 renderFavorites();
 if (session.recovered) {
