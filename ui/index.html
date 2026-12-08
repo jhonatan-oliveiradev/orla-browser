@@ -106,10 +106,11 @@
             <nav class="favorites" aria-label="Favoritos">
               <div class="collection-heading">
                 <p>Favoritos</p>
-                <button id="bookmarks-import" type="button">Importar HTML</button>
+                <button id="bookmarks-import" type="button" aria-haspopup="dialog" aria-controls="bookmark-import-dialog">Importar favoritos</button>
               </div>
               <input id="bookmarks-file" type="file" accept=".html,.htm,text/html" hidden>
               <p id="bookmarks-status" class="collection-status" role="status"></p>
+              <button id="bookmarks-undo" type="button" hidden>Desfazer última importação</button>
               <div id="favorites-list"></div>
               <span id="favorites-empty" hidden>Use a estrela da barra para guardar uma página.</span>
             </nav>
@@ -298,6 +299,16 @@
     <div data-resize="NorthWest"></div>
   </div>
   <p id="status" role="status" hidden></p>
+  <dialog id="bookmark-import-dialog" aria-labelledby="bookmarks-preview-title" aria-describedby="bookmarks-preview-summary">
+    <header class="dialog-heading"><h2 id="bookmarks-preview-title">Importar favoritos</h2></header>
+    <p id="bookmarks-preview-summary"></p>
+    <p id="bookmarks-preview-folders" hidden></p>
+    <p>O Orla lê apenas o arquivo HTML escolhido. Seu navegador atual permanece intacto. Senhas, histórico e configurações não são importados.</p>
+    <footer class="dialog-actions">
+      <button id="bookmarks-cancel" type="button" autofocus>Cancelar</button>
+      <button id="bookmarks-confirm" class="primary" type="button">Confirmar importação</button>
+    </footer>
+  </dialog>
   <dialog id="workspaces-dialog" aria-labelledby="workspaces-heading">
     <header class="workspaces-heading">
       <h2 id="workspaces-heading">Espaços de trabalho</h2>
