@@ -1,4 +1,5 @@
 import { isSearchEngine } from './address.js';
+import { readSplit } from './split.js';
 import { readAppearance } from './appearance.js';
 import { sidebarWidth } from './sidebar.js';
 
@@ -55,7 +56,8 @@ function readTabGroup(value) {
   const queries = Array.isArray(value?.queries)
     ? tabs.map((url, index) => url ? '' : searchQuery(value.queries[index]))
     : tabs.map(() => '');
-  return { tabs, queries, activeIndex, pinnedIndices };
+  const split = readSplit(value?.split, tabs);
+  return { tabs, queries, activeIndex, pinnedIndices, ...(split ? { split } : {}) };
 }
 
 export function workspaceNotes(value) {

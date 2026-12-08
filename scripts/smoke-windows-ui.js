@@ -35,9 +35,69 @@
     });
   }
 
+  async function prepareBookmarkImport() {
+    const file = new File([`<!DOCTYPE NETSCAPE-Bookmark-file-1>
+      <META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=UTF-8">
+      <TITLE>Bookmarks</TITLE><H1>Bookmarks</H1>
+      <DL><p>
+        <DT><H3 PERSONAL_TOOLBAR_FOLDER="true">Barra de teste</H3>
+        <DL><p>
+          <DT><H3>Projeto Orla</H3>
+          <DL><p>
+            <DT><A HREF="${url}favorito-teste">Favorito de migração</A>
+            <DT><A HREF="${url}favorito-teste">Repetido</A>
+            <DT><A HREF="mailto:nobody@example.invalid">Incompatível</A>
+          </DL><p>
+        </DL><p>
+      </DL><p>`], 'vivaldi-favoritos.html', { type: 'text/html' });
+    const input = get('#bookmarks-file');
+    const transfer = new DataTransfer();
+    transfer.items.add(file);
+    input.files = transfer.files;
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    await until('A prévia da importação HTML não abriu.', () => get('#bookmark-import-dialog')?.open);
+    if (!contains('#bookmarks-preview-summary', '1 novos') ||
+        !contains('#bookmarks-preview-summary', '1 repetidos') ||
+        !contains('#bookmarks-preview-summary', '1 incompatíveis')) {
+      throw new Error('A prévia não contabilizou um favorito novo, um repetido e um incompatível.');
+    }
+  }
+
+  function updateQuickSetup(name, value) {
+    const field = get('#quick-setup-form').elements.namedItem(name);
+    field.value = value;
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+    field.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+
+  const restoredQuickSetup = () => (
+    document.documentElement.dataset.theme === 'grafite' &&
+    document.documentElement.dataset.density === 'compact' &&
+    get('#tab-sidebar').style.getPropertyValue('--sidebar-width') === '272px' &&
+    JSON.parse(localStorage.getItem('orla.session.v1') || '{}').searchEngine === 'duckduckgo'
+  );
+
+  const restoredPair = () => {
+    const view = get('#split-view');
+    const left = get('#split-left-title');
+    const right = get('#split-right-title');
+    if (!view || view.hidden || !left || !right) return false;
+    const titles = left.textContent + ' ' + right.textContent;
+    return titles.includes('Teste local Orla') && titles.includes('Segundo painel Orla') &&
+      get('#split-divider').getAttribute('aria-valuenow') === '54' &&
+      left.getAttribute('aria-current') === 'true';
+  };
+
+  const restoredBookmark = () => (
+    get('#favorites-list details details button[title$="/favorito-teste"]')?.textContent.includes('Favorito de migração')
+  );
+
   try {
     await until('A interface do Orla não abriu.', () => get('#address') && get('#tab-list button'));
     if (phase === 'verify') {
+      await until('A pasta aninhada não foi restaurada após reinício.', restoredBookmark);
+      await until('O tema, a busca ou a barra lateral não persistiram.', restoredQuickSetup);
+      await until('O par, a posição do divisor ou o painel selecionado não persistiram.', restoredPair);
       await until('A aba do projeto não foi restaurada.', () => contains('#tab-list', 'Teste local Orla'));
       click('#downloads-toggle');
       await until('O histórico de downloads não foi restaurado.', () => contains('#downloads-list', 'orla-smoke.txt'));
@@ -46,6 +106,32 @@
       click('#extensions-toggle');
       await until('A extensão não permaneceu instalada.', () => contains('#extensions-list', 'Orla smoke fixture'));
     } else {
+      await prepareBookmarkImport();
+      click('#bookmarks-cancel');
+      if (restoredBookmark()) throw new Error('O cancelamento não deve importar favoritos.');
+
+      await prepareBookmarkImport();
+      click('#bookmarks-confirm');
+      await until('O favorito não apareceu dentro das duas pastas.', restoredBookmark);
+      click('#bookmarks-undo');
+      if (restoredBookmark()) throw new Error('Desfazer não removeu o favorito importado.');
+
+      await prepareBookmarkImport();
+      click('#bookmarks-confirm');
+      await until('A nova importação não foi salva.', restoredBookmark);
+      click('#quick-setup-open');
+      await until('O ajuste rápido não abriu.', () => get('#quick-setup-dialog')?.open);
+      updateQuickSetup('theme', 'grafite');
+      click('#quick-setup-cancel');
+      if (document.documentElement.dataset.theme === 'grafite') throw new Error('Cancelar alterou o tema.');
+      click('#quick-setup-open');
+      updateQuickSetup('theme', 'grafite');
+      updateQuickSetup('density', 'compact');
+      updateQuickSetup('searchEngine', 'duckduckgo');
+      updateQuickSetup('sidebarMode', 'expanded');
+      updateQuickSetup('width', '272');
+      get('#quick-setup-form').requestSubmit();
+      await until('O ajuste rápido não foi salvo.', restoredQuickSetup);
       click('#home-widgets-tab');
       fill('#widget-notes', 'Nota de teste do Orla');
       fill('#address', url);
@@ -103,6 +189,22 @@
       await evaluatePage('document.getElementById("download").click()');
       click('#downloads-toggle');
       await until('O download não foi concluído.', () => contains('#downloads-list', 'Concluído'));
+      get('#downloads-dialog').close();
+      if (!get('#devtools-close').hidden && !get('#devtools-close').closest('[hidden]')) click('#devtools-close');
+      click('#new-tab');
+      await until('A nova aba do segundo painel não abriu.', () => get('#address').value === '');
+      fill('#address', new URL('/second', url).href);
+      get('#address-form').requestSubmit();
+      await until('O segundo site não abriu.', () => contains('#tab-list', 'Segundo painel Orla'));
+      const firstRow = [...get('#tab-list').children].find((row) => row.innerText.includes('Teste local Orla'));
+      firstRow.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+      await until('As ações da aba não abriram para criar o par.', () => get('#tab-dialog').open);
+      click('#tab-menu-split');
+      await until('As páginas não abriram lado a lado.', () => !get('#split-view').hidden &&
+        get('#split-left').getBoundingClientRect().right < get('#split-right').getBoundingClientRect().left);
+      get('#split-divider').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+      click('#split-left-title');
+      await until('A posição do divisor ou a seleção do painel não foram atualizadas.', restoredPair);
     }
     if (get('#widget-notes').value !== 'Nota de teste do Orla') throw new Error('A nota do espaço ficou indisponível.');
     window.orlaSmokeResult = 'ok';

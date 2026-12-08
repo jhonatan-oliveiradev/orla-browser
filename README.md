@@ -62,3 +62,7 @@ No GitHub Actions, o workflow **Windows validation** executa os testes JavaScrip
 
 - Arraste uma aba pela barra lateral para reordená-la dentro do seu grupo. Com foco na aba, use **Alt+↑** ou **Alt+↓**. A ordem é restaurada ao reabrir o Orla.
 - Abra **Ações da aba** pelo botão ao lado dela, com o botão direito ou com **Shift+F10**. O menu permite fixar, duplicar, reordenar, mover para outro espaço ou fechar a aba. O botão do meio também fecha a aba.
+
+### Tela dividida por espaço
+
+No menu de outra aba deste espaço, escolha **Abrir lado a lado**. Arraste o divisor (ou use as setas com foco nele) para ajustar as larguras. Use os títulos dos painéis para alternar o foco. Ao selecionar uma aba fora do par, o Orla volta temporariamente ao modo de uma aba; volte a uma das abas do par para restaurá-lo. O par e a proporção são salvos por espaço, inclusive em sessões exportadas. Fechar ou mover uma das abas encerra o par.
