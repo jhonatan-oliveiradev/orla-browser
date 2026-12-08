@@ -138,9 +138,12 @@
       get('#address-form').requestSubmit();
       await until('A página de teste não abriu.', () => contains('#tab-list', 'Teste local Orla'));
 
+      shortcut('F12');
+      await until('A DevTools não abriu para confirmar o documento de teste.', () => contains('#devtools-tree', '<body>'));
       await until('O documento de teste não terminou de carregar no WebView2.', async () => (
         await evaluatePage('document.readyState === "complete" && document.querySelectorAll("main p").length === 2')
       ).text === 'true');
+      click('#devtools-close');
       shortcut('f', true);
       await until('Ctrl+F não abriu a barra de busca.', () => !get('#find-bar').hidden);
       fill('#find-query', 'marcador');
