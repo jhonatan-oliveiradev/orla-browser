@@ -118,6 +118,7 @@
       await until('O par, a posição do divisor ou o painel selecionado não persistiram.', restoredPair);
       await until('A aba do projeto não foi restaurada.', () => contains('#tab-list', 'Teste local Orla'));
       click('#downloads-toggle');
+      await until('O gerenciador de downloads não abriu.', () => get('#downloads-dialog').open);
       await until('O histórico de downloads não foi restaurado.', () => contains('#downloads-list', 'orla-smoke.txt'));
       get('#downloads-dialog').close();
       await delay(250);
@@ -143,6 +144,8 @@
       click('#quick-setup-cancel');
       if (document.documentElement.dataset.theme === 'grafite') throw new Error('Cancelar alterou o tema.');
       click('#quick-setup-open');
+      // Opening is queued behind native view updates. Do not submit while the dialog is still closed.
+      await until('O ajuste rápido não reabriu após cancelar.', () => get('#quick-setup-dialog').open);
       updateQuickSetup('theme', 'grafite');
       updateQuickSetup('density', 'compact');
       updateQuickSetup('searchEngine', 'duckduckgo');
@@ -243,6 +246,7 @@
       ).text === 'loaded');
       await evaluatePage('document.getElementById("download").click()');
       click('#downloads-toggle');
+      await until('O gerenciador de downloads não abriu.', () => get('#downloads-dialog').open);
       await until('O download não foi concluído.', () => contains('#downloads-list', 'Concluído'));
       get('#downloads-dialog').close();
       if (!get('#devtools-close').hidden && !get('#devtools-close').closest('[hidden]')) click('#devtools-close');
