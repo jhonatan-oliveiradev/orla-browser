@@ -103,6 +103,7 @@
               <input id="home-search" type="text" aria-label="Buscar na web" placeholder="Buscar na web" autocomplete="off" spellcheck="false">
               <button type="submit" aria-label="Pesquisar" title="Pesquisar" data-static-icon="forward"></button>
             </form>
+            <button id="quick-setup-open" type="button" aria-haspopup="dialog" aria-controls="quick-setup-dialog">Configurar para começar</button>
             <nav class="favorites" aria-label="Favoritos">
               <div class="collection-heading">
                 <p>Favoritos</p>
@@ -299,6 +300,30 @@
     <div data-resize="NorthWest"></div>
   </div>
   <p id="status" role="status" hidden></p>
+  <dialog id="quick-setup-dialog" aria-labelledby="quick-setup-title" aria-describedby="quick-setup-description">
+    <header class="dialog-heading"><h2 id="quick-setup-title">Configuração rápida</h2></header>
+    <p id="quick-setup-description">Escolha manualmente como quer usar o Orla. Seu navegador atual não será lido nem alterado.</p>
+    <form id="quick-setup-form">
+      <div class="quick-setup-fields">
+        <label>Busca padrão<select name="searchEngine" required autofocus></select></label>
+        <label>Tema<select name="theme" required></select></label>
+        <label>Densidade
+          <select name="density"><option value="comfortable">Confortável</option><option value="compact">Compacta</option></select>
+        </label>
+        <label>Barra lateral
+          <select name="sidebarMode"><option value="expanded">Expandida</option><option value="collapsed">Recolhida</option></select>
+        </label>
+        <label>Largura expandida (px)<input name="width" type="number" step="1" required></label>
+      </div>
+      <p id="quick-setup-preview" role="status" aria-atomic="true"></p>
+      <p class="quick-setup-note">A prévia não altera suas preferências. Buscas externas enviam a consulta ao provedor escolhido só ao pesquisar.</p>
+      <p id="quick-setup-status" role="alert"></p>
+      <footer class="dialog-actions">
+        <button id="quick-setup-cancel" type="button">Cancelar</button>
+        <button type="submit">Aplicar preferências</button>
+      </footer>
+    </form>
+  </dialog>
   <dialog id="bookmark-import-dialog" aria-labelledby="bookmarks-preview-title" aria-describedby="bookmarks-preview-summary">
     <header class="dialog-heading"><h2 id="bookmarks-preview-title">Importar favoritos</h2></header>
     <p id="bookmarks-preview-summary"></p>
@@ -396,7 +421,10 @@
     <label class="setting-row"><span>Interface compacta</span><input id="appearance-compact" type="checkbox"></label>
     <label class="setting-row"><span>Painéis opacos</span><input id="appearance-solid" type="checkbox"></label>
     <label class="setting-row"><span>Animar fundo da Nova Aba</span><input id="appearance-motion" type="checkbox" checked></label>
-    <footer class="dialog-actions"><button id="settings-search" type="button">Provedor de busca</button></footer>
+    <footer class="dialog-actions">
+      <button id="settings-search" type="button">Configurar SearXNG</button>
+      <button id="quick-setup-settings" type="button" aria-haspopup="dialog" aria-controls="quick-setup-dialog">Configuração rápida</button>
+    </footer>
   </dialog>
   <dialog id="tab-dialog" aria-labelledby="tab-dialog-heading" aria-describedby="tab-dialog-title">
     <header class="dialog-heading">
