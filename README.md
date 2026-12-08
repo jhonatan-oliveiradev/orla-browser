@@ -41,7 +41,7 @@ No GitHub Actions, o workflow **Windows validation** executa os testes JavaScrip
 - Abra o **DevTools** integrado com **F12**, **Ctrl+Shift+I** ou pelo botão na barra. O painel inferior inspeciona o DOM e os estilos computados, exibe mensagens do console e permite executar JavaScript na aba ativa. **Rede** lista as requisições capturadas enquanto o painel está aberto.
 - O painel Agente é apenas informativo. A interface local tem permissões próprias e os webviews de sites não recebem acesso aos comandos do aplicativo.
 - Links HTTP(S) que pedem uma nova janela em resposta a uma ação do usuário abrem uma aba. Pop-ups automáticos continuam bloqueados. O histórico de downloads persiste entre execuções e permite acompanhar, cancelar e localizar arquivos concluídos. Um download deixado em andamento aparece como interrompido após reabrir.
-- Quando a navegação falhar, a aba mostra **Tentar novamente** e o jogo offline **Sinal de Volta**. Use Espaço, seta para cima ou toque para saltar e coletar sinais. O recorde fica no dispositivo.
+- Quando a navegação falhar, a aba mostra **Tentar novamente** e o jogo offline **Sinal de Volta**. Use Espaço, ↑ ou **Pular** para saltar sobre as antenas e coletar sinais. Segure ↓, S ou **Agachar** para passar sob drones. O recorde fica no dispositivo; a arte editável está em [Sinal de Volta](art/sinal-de-volta/README.md).
 - Em **Aparência → Provedor de busca** você pode testar uma instância SearXNG antes de salvá-la. O teste envia a consulta padrão `Orla`.
 
 ## Busca na página e extensões

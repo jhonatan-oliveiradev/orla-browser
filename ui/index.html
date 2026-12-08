@@ -192,8 +192,12 @@
             </div>
             <canvas id="offline-game" width="576" height="224" tabindex="0" aria-label="Sinal de Volta" aria-describedby="offline-controls"></canvas>
             <div class="arcade-controls">
-              <button id="offline-play" type="button"><span id="offline-play-label">Jogar</span></button>
-              <p id="offline-controls">Use Espaço, ↑ ou toque no jogo para saltar.</p>
+              <div class="arcade-actions">
+                <button id="offline-play" type="button"><span id="offline-play-label">Jogar</span></button>
+                <button id="offline-jump" type="button" aria-keyshortcuts="ArrowUp">↑ Pular</button>
+                <button id="offline-duck" type="button" aria-keyshortcuts="ArrowDown S">↓ Agachar</button>
+              </div>
+              <p id="offline-controls">Espaço ou ↑ para pular. Segure ↓, S ou Agachar para passar sob o drone.</p>
             </div>
             <p id="offline-message" role="status"></p>
           </div>

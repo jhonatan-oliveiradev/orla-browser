@@ -372,6 +372,10 @@ h2 { font-size: 18px; margin: 0; }
 .arcade-hud p, .arcade-controls p { margin: 0; }
 #offline-game { display: block; width: 100%; height: auto; image-rendering: pixelated; background: #ffe9f4; touch-action: manipulation; }
 .arcade-controls { border-top: 2px solid #3c1734; font-size: 13px; }
+.arcade-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.arcade-actions button { min-block-size: 44px; }
+#offline-duck { touch-action: none; user-select: none; }
+#offline-duck[data-held] { background: #74224c; box-shadow: inset 0 2px 0 #38162e; }
 #offline-message { margin: 0; padding: 0 12px 9px; font-size: 13px; }
 #offline-message:empty { display: none; }
 #offline-play { display: inline-flex; align-items: center; gap: 7px; }
