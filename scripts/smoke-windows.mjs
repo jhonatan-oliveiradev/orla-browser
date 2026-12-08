@@ -10,6 +10,10 @@ import { setTimeout as delay } from 'node:timers/promises';
 const app = process.argv[2];
 assert.ok(app, 'Informe o caminho do executável de teste.');
 const fixture = createServer((request, response) => {
+  if (request.url === '/offline-test') {
+    request.socket.destroy();
+    return;
+  }
   if (request.url === '/fixture.txt') {
     response.writeHead(200, { 'Content-Type': 'text/plain', 'Content-Disposition': 'attachment; filename=orla-smoke.txt' });
     response.end('Download de teste do Orla.');
@@ -70,7 +74,7 @@ async function run(phase) {
 try {
   await run('exercise');
   await run('verify');
-  console.log('Passou: favoritos, preferências e restauração da tela dividida; busca nativa, DevTools, extensão, notas e downloads.');
+  console.log('Passou: Sinal de Volta, favoritos, preferências e restauração da tela dividida; busca nativa, DevTools, extensão, notas e downloads.');
 } finally {
   fixture.close();
   await rm(scratch, { recursive: true, force: true });

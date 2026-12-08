@@ -53,6 +53,28 @@
     });
   }
 
+  async function exerciseOfflineGame() {
+    fill('#address', new URL('/offline-test', url).href);
+    get('#address-form').requestSubmit();
+    await until('A falha de navegação não abriu o Sinal de Volta.', () => !get('#offline-view').hidden);
+    const canvas = get('#offline-game');
+    const pixels = canvas.getContext('2d');
+    // The top of the packaged track sprite differs from the built-in fallback.
+    await until('O cenário do Sinal de Volta não foi carregado.', () => {
+      const [red, green, blue] = pixels.getImageData(2, 190, 1, 1).data;
+      return red === 238 && green === 112 && blue === 176;
+    });
+    const duck = get('#offline-duck');
+    click('#offline-play');
+    await until('O Sinal de Volta não iniciou.', () => contains('#offline-play-label', 'Pausar'));
+    canvas.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    await until('O personagem não agachou com a seta para baixo.', () => duck.hasAttribute('data-held'));
+    canvas.dispatchEvent(new KeyboardEvent('keyup', { key: 'ArrowDown', bubbles: true }));
+    await until('O personagem ficou agachado depois de soltar a tecla.', () => !duck.hasAttribute('data-held'));
+    canvas.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await until('O Sinal de Volta não pausou.', () => contains('#offline-play-label', 'Continuar'));
+  }
+
   async function prepareBookmarkImport() {
     const file = new File([`<!DOCTYPE NETSCAPE-Bookmark-file-1>
       <META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=UTF-8">
@@ -157,6 +179,8 @@
       click('#home-widgets-tab');
       fill('#widget-notes', 'Nota de teste do Orla');
 
+      await exerciseOfflineGame();
+
       // A title can arrive before WebView2 finishes navigation. Subscribe before submitting.
       const label = 'tab-' + activeTabId();
       let completed;
@@ -166,6 +190,7 @@
       try {
         fill('#address', url);
         get('#address-form').requestSubmit();
+        await until('O Sinal de Volta não fechou ao restabelecer a navegação.', () => get('#offline-view').hidden);
         await until('A página de teste não abriu.', () => contains('#tab-list', 'Teste local Orla'));
         await until('O WebView2 não confirmou a navegação da página de teste.', () => completed);
         if (completed.failure) throw new Error('Falha na navegação: ' + completed.failure);
