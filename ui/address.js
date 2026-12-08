@@ -19,10 +19,26 @@ export function resolveNavigation(value) {
   return { query: input };
 }
 
-export function duckDuckGo(query) {
-  const search = new URL('https://duckduckgo.com/');
+export const SEARCH_ENGINES = Object.freeze({
+  orla: { label: 'Orla (SearXNG)' },
+  duckduckgo: { label: 'DuckDuckGo', url: 'https://duckduckgo.com/' },
+  google: { label: 'Google', url: 'https://www.google.com/search' },
+  bing: { label: 'Bing', url: 'https://www.bing.com/search' },
+});
+
+export function isSearchEngine(value) {
+  return typeof value === 'string' && Object.hasOwn(SEARCH_ENGINES, value);
+}
+
+export function externalSearch(engine, query) {
+  if (!isSearchEngine(engine) || !SEARCH_ENGINES[engine].url) return '';
+  const search = new URL(SEARCH_ENGINES[engine].url);
   search.searchParams.set('q', query);
   return search.href;
+}
+
+export function duckDuckGo(query) {
+  return externalSearch('duckduckgo', query);
 }
 
 export function resolveAddress(value) {
