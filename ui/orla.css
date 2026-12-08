@@ -220,7 +220,7 @@ h1 { margin: 0 0 25px; font: 400 clamp(36px, 8cqi, 76px)/1.08 'Lora', Georgia, s
 .featured button:hover { background: var(--hover); }
 .favorites { max-width: 565px; margin-top: clamp(27px, 7vh, 54px); }
 .favorites p { color: var(--muted); margin: 0 0 10px; font-size: 12px; font-weight: 600; }
-#favorites-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 148px), 1fr)); gap: 8px; }
+#favorites-list, .bookmark-folder-items { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 148px), 1fr)); gap: 8px; }
 .favorites #favorites-list button {
   display: flex; align-items: center; gap: 8px; min-width: 0; max-width: 222px; padding: 8px;
   border: 1px solid var(--chrome-line); border-radius: 9px; text-align: left; background: var(--toolbar);
@@ -678,3 +678,11 @@ dialog :is(input, select, button):focus-visible, #find-bar :is(input, button):fo
 .tab-dialog-actions kbd { color: var(--muted); }
 #tab-menu-move-form[hidden] { display: none; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; clip-path: inset(50%); overflow: hidden; white-space: nowrap; }
+
+/* Imported bookmark folders use native details/summary keyboard behavior. */
+.bookmark-folder { grid-column: 1 / -1; min-width: 0; }
+.bookmark-folder summary { color: var(--text); padding: 8px; cursor: pointer; overflow-wrap: anywhere; }
+.bookmark-folder-items { margin: 0 0 8px 9px; padding-inline-start: 7px; border-inline-start: 1px solid var(--line); }
+#bookmarks-undo:not([hidden]) { margin-block: 0 8px; }
+#bookmark-import-dialog { width: min(440px, calc(100vw - 36px)); }
+#bookmarks-preview-folders { overflow-wrap: anywhere; }
