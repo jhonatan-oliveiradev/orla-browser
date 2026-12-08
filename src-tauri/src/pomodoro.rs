@@ -5,7 +5,7 @@ use std::{
 
 use tauri::{AppHandle, Emitter, Manager, UserAttentionType, Webview};
 
-use crate::{as_message, ui_only, CommandResult, SHELL};
+use crate::{ui_only, CommandResult, SHELL};
 
 struct Alarm {
     at: Instant,
@@ -51,15 +51,15 @@ pub fn set_pomodoro_alarm(caller: Webview, app: AppHandle, token: Option<u64>, d
         (None, None) => None,
         _ => return Err("Horário do Pomodoro inválido.".into()),
     };
-    let mut worker = WORKER.lock().map_err(as_message)?;
+    let mut worker = WORKER.lock().map_err(|error| error.to_string())?;
     if worker.is_none() && next.is_some() {
         let (send, receive) = channel();
         std::thread::Builder::new().name("orla-pomodoro".into())
-            .spawn(move || run_alarms(app, receive)).map_err(as_message)?;
+            .spawn(move || run_alarms(app, receive)).map_err(|error| error.to_string())?;
         *worker = Some(send);
     }
     if let Some(send) = worker.as_ref() {
-        send.send(next).map_err(as_message)?;
+        send.send(next).map_err(|error| error.to_string())?;
     }
     Ok(())
 }
