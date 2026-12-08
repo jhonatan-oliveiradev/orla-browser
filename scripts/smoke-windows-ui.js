@@ -138,9 +138,20 @@
       get('#address-form').requestSubmit();
       await until('A página de teste não abriu.', () => contains('#tab-list', 'Teste local Orla'));
 
+      await until('O documento de teste não terminou de carregar no WebView2.', async () => (
+        await evaluatePage('document.readyState === "complete" && document.querySelectorAll("main p").length === 2')
+      ).text === 'true');
       shortcut('f', true);
+      await until('Ctrl+F não abriu a barra de busca.', () => !get('#find-bar').hidden);
       fill('#find-query', 'marcador');
-      await until('A busca nativa não retornou duas ocorrências.', () => contains('#find-status', '/ 2'));
+      await until('A busca nativa não retornou duas ocorrências.', () => {
+        if (contains('#find-status', '/ 2')) return true;
+        throw new Error(JSON.stringify({
+          status: get('#find-status').textContent,
+          detail: get('#find-status').title,
+          shellStatus: get('#status').hidden ? '' : get('#status').textContent,
+        }));
+      });
       click('#find-close');
       shortcut('F12');
       await until('A DevTools integrada não inspecionou o documento.', () => contains('#devtools-tree', '<body>'));
