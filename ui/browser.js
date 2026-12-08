@@ -236,23 +236,32 @@ function renderFavorites() {
 }
 
 const bookmarkFile = byId('bookmarks-file');
+const bookmarkProfileFile = byId('bookmarks-profile-file');
 const bookmarkDialog = byId('bookmark-import-dialog');
 const bookmarkChoose = byId('bookmarks-import');
+const bookmarkProfileChoose = byId('bookmarks-import-profile');
 const bookmarkUndo = byId('bookmarks-undo');
 const bookmarkStatus = byId('bookmarks-status');
 const bookmarkConfirm = byId('bookmarks-confirm');
 let bookmarkPreview = null;
 let undoBookmarks = [];
+let bookmarkOpener = bookmarkChoose;
+let bookmarkReading = false;
 
 bookmarkChoose.addEventListener('click', () => bookmarkFile.click());
-bookmarkFile.addEventListener('change', async () => {
-  const file = bookmarkFile.files[0];
-  bookmarkFile.value = '';
-  if (!file) return;
+bookmarkProfileChoose.addEventListener('click', () => bookmarkProfileFile.click());
+
+async function openBookmarkPreview(input, opener, profile) {
+  const file = input.files[0];
+  input.value = '';
+  if (!file || bookmarkReading || bookmarkDialog.open) return;
+  bookmarkReading = true;
+  bookmarkOpener = opener;
   bookmarkChoose.disabled = true;
+  bookmarkProfileChoose.disabled = true;
   bookmarkStatus.textContent = '';
   try {
-    bookmarkPreview = await readBookmarkFile(file);
+    bookmarkPreview = await readBookmarkFile(file, { profile });
     const { additions, duplicates, ignored, folderCount } = planBookmarkImport(bookmarkPreview, favorites);
     byId('bookmarks-preview-summary').textContent =
       `${additions.length} novos · ${folderCount} pastas · ${duplicates} repetidos · ${ignored} incompatíveis`;
@@ -265,15 +274,20 @@ bookmarkFile.addEventListener('change', async () => {
   } catch (error) {
     bookmarkStatus.textContent = error.message;
   } finally {
+    bookmarkReading = false;
     bookmarkChoose.disabled = false;
+    bookmarkProfileChoose.disabled = false;
   }
-});
+}
+
+bookmarkFile.addEventListener('change', () => openBookmarkPreview(bookmarkFile, bookmarkChoose, false));
+bookmarkProfileFile.addEventListener('change', () => openBookmarkPreview(bookmarkProfileFile, bookmarkProfileChoose, true));
 
 byId('bookmarks-cancel').addEventListener('click', () => bookmarkDialog.close());
 bookmarkDialog.addEventListener('close', () => {
   // Guard against a queued close event from a previous opening.
   if (!bookmarkDialog.open) bookmarkPreview = null;
-  if (!bookmarkDialog.open && !home.hidden) bookmarkChoose.focus();
+  if (!bookmarkDialog.open && !home.hidden) bookmarkOpener.focus();
 });
 bookmarkConfirm.addEventListener('click', () => {
   if (!bookmarkPreview) return;

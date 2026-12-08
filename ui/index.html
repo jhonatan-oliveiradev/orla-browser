@@ -115,6 +115,12 @@
                 <button id="bookmarks-import" type="button" aria-haspopup="dialog" aria-controls="bookmark-import-dialog">Importar favoritos</button>
               </div>
               <input id="bookmarks-file" type="file" accept=".html,.htm,text/html" hidden>
+              <details class="bookmark-profile-help">
+                <summary>Não encontrou a opção de exportar no Vivaldi?</summary>
+                <p>No Vivaldi, abra <code>vivaldi://about</code> e localize a pasta do perfil. No Explorador de Arquivos, copie só o arquivo <code>Bookmarks</code> para uma pasta sua e selecione a cópia aqui. O Orla só lê o arquivo que você escolher.</p>
+                <button id="bookmarks-import-profile" type="button" aria-haspopup="dialog" aria-controls="bookmark-import-dialog">Selecionar arquivo Bookmarks</button>
+                <input id="bookmarks-profile-file" type="file" hidden>
+              </details>
               <p id="bookmarks-status" class="collection-status" role="status"></p>
               <button id="bookmarks-undo" type="button" hidden>Desfazer última importação</button>
               <div id="favorites-list"></div>

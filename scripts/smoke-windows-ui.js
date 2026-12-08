@@ -117,6 +117,24 @@
     }
   }
 
+  async function prepareProfileBookmarkImport() {
+    const folder = (name, ...children) => ({ type: 'folder', name, children });
+    const link = (name, address) => ({ type: 'url', name, url: new URL(address, url).href });
+    const profile = { version: 1, roots: {
+      bookmark_bar: folder('Favoritos do perfil', folder('Projeto JSON', link('Favorito do perfil', 'perfil-teste'))),
+      trash: folder('Lixeira', link('Favorito apagado', 'apagado-teste')),
+    } };
+    const transfer = new DataTransfer();
+    transfer.items.add(new File([JSON.stringify(profile)], 'Bookmarks'));
+    const input = get('#bookmarks-profile-file');
+    input.files = transfer.files;
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    await until('A prévia do arquivo Bookmarks não abriu.', () => get('#bookmark-import-dialog').open);
+    if (!contains('#bookmarks-preview-summary', '1 novos') || !contains('#bookmarks-preview-folders', 'Projeto JSON')) {
+      throw new Error('O arquivo Bookmarks não mostrou a pasta nova ou incluiu a lixeira.');
+    }
+  }
+
   function updateQuickSetup(name, value) {
     const field = get('#quick-setup-form').elements.namedItem(name);
     field.value = value;
@@ -146,10 +164,16 @@
     get('#favorites-list details details button[title$="/favorito-teste"]')?.textContent.includes('Favorito de migração')
   );
 
+  const restoredProfileBookmark = () => (
+    get('#favorites-list details details button[title$="/perfil-teste"]')?.textContent.includes('Favorito do perfil') &&
+    !get('#favorites-list button[title$="/apagado-teste"]')
+  );
+
   try {
     await until('A interface do Orla não abriu.', () => get('#address') && get('#tab-list button'));
     if (phase === 'verify') {
       await until('A pasta aninhada não foi restaurada após reinício.', restoredBookmark);
+      await until('O favorito importado do perfil não persistiu sem a lixeira.', restoredProfileBookmark);
       await until('O tema, a busca ou a barra lateral não persistiram.', restoredQuickSetup);
       await until('O par, a posição do divisor ou o painel selecionado não persistiram.', restoredPair);
       await until('A aba do projeto não foi restaurada.', () => contains('#tab-list', 'Teste local Orla'));
@@ -174,6 +198,10 @@
       await prepareBookmarkImport();
       click('#bookmarks-confirm');
       await until('A nova importação não foi salva.', restoredBookmark);
+      await prepareProfileBookmarkImport();
+      click('#bookmarks-confirm');
+      await until('A importação do arquivo Bookmarks não apareceu sem a lixeira.', restoredProfileBookmark);
+      await until('O diálogo de favoritos não fechou.', () => !get('#bookmark-import-dialog').open);
       click('#quick-setup-open');
       await until('O ajuste rápido não abriu.', () => get('#quick-setup-dialog')?.open);
       updateQuickSetup('theme', 'grafite');
