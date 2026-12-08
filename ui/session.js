@@ -23,6 +23,15 @@ export function websiteAddress(value) {
   }
 }
 
+export function normalizeBookmarkFolder(value) {
+  if (!Array.isArray(value)) return [];
+  return value.slice(0, 24).flatMap((name) => {
+    if (typeof name !== 'string') return [];
+    const label = Array.from(name.trim().replace(/\s+/g, ' ')).slice(0, 80).join('');
+    return label ? [label] : [];
+  });
+}
+
 export function workspaceName(value) {
   return typeof value === 'string' ? Array.from(value.trim().replace(/\s+/g, ' ')).slice(0, 40).join('').trimEnd() : '';
 }
@@ -116,11 +125,14 @@ export function readSession(serialized, legacyNote, backup) {
   const activeWorkspaceId = ids.has(saved?.activeWorkspaceId) ? saved.activeWorkspaceId : workspaces[0].id;
 
   const favorites = new Map();
+  const favoriteFolders = new Map();
   for (const item of Array.isArray(saved?.favorites) ? saved.favorites : initialFavorites) {
     const url = websiteAddress(item?.url);
     if (!url || favorites.has(url)) continue;
     const title = typeof item.title === 'string' ? item.title.trim().slice(0, 100) : '';
     favorites.set(url, title || new URL(url).hostname);
+    const folder = normalizeBookmarkFolder(item?.folder);
+    if (folder.length) favoriteFolders.set(url, folder);
   }
   const sidebar = {
     width: sidebarWidth(saved?.sidebar?.width),
@@ -128,5 +140,5 @@ export function readSession(serialized, legacyNote, backup) {
   };
   const appearance = readAppearance(saved?.appearance);
   const searchProvider = typeof saved?.searchProvider === 'string' ? saved.searchProvider.slice(0, 500) : '';
-  return { workspaces, activeWorkspaceId, notes, projects, favorites, sidebar, appearance, searchProvider, recovered: Boolean(recovered) };
+  return { workspaces, activeWorkspaceId, notes, projects, favorites, favoriteFolders, sidebar, appearance, searchProvider, recovered: Boolean(recovered) };
 }
