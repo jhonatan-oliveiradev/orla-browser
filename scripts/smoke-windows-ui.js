@@ -27,9 +27,27 @@
     throw new Error(message + (lastError ? ' (' + lastError + ')' : ''));
   }
 
+  function activeTabId() {
+    return Number(get('#tab-list [aria-current="true"]')?.dataset.tabId);
+  }
+
+  function browserState() {
+    return JSON.stringify({
+      dialogs: [...document.querySelectorAll('dialog[open]')].map(({ id }) => id),
+      page: get('#address')?.value,
+      activeTab: activeTabId(),
+      shell: get('#status').hidden ? '' : get('#status').textContent,
+      find: get('#find-status').textContent,
+      findError: get('#find-status').title,
+      devtoolsOpen: !get('#devtools-panel').hidden,
+      devtools: get('#devtools-status').textContent,
+      tree: get('#devtools-tree')?.textContent.trim().slice(0, 300),
+    });
+  }
+
   function evaluatePage(expression) {
     return window.__TAURI__.core.invoke('devtools_action', {
-      id: Number(get('#tab-list [aria-current="true"]').dataset.tabId),
+      id: activeTabId(),
       action: 'evaluate',
       expression,
     });
@@ -132,32 +150,55 @@
       updateQuickSetup('width', '272');
       get('#quick-setup-form').requestSubmit();
       await until('O ajuste rápido não foi salvo.', restoredQuickSetup);
+      await until('Uma janela modal continuou aberta após o ajuste rápido.', () => !get('dialog[open]'));
       click('#home-widgets-tab');
       fill('#widget-notes', 'Nota de teste do Orla');
-      fill('#address', url);
-      get('#address-form').requestSubmit();
-      await until('A página de teste não abriu.', () => contains('#tab-list', 'Teste local Orla'));
+
+      // A title can arrive before WebView2 finishes navigation. Subscribe before submitting.
+      const label = 'tab-' + activeTabId();
+      let completed;
+      const unlisten = await window.__TAURI__.event.listen('orla-location', ({ payload }) => {
+        if (payload.id === label && payload.url === url && payload.finished) completed = payload;
+      });
+      try {
+        fill('#address', url);
+        get('#address-form').requestSubmit();
+        await until('A página de teste não abriu.', () => contains('#tab-list', 'Teste local Orla'));
+        await until('O WebView2 não confirmou a navegação da página de teste.', () => completed);
+        if (completed.failure) throw new Error('Falha na navegação: ' + completed.failure);
+      } finally {
+        await unlisten();
+      }
+
+      // Keep the checks independent so a failure in one does not mask the other.
+      let findFailure;
+      shortcut('f', true);
+      try {
+        await until('Ctrl+F não abriu a barra de busca.', () => !get('#find-bar').hidden);
+        fill('#find-query', 'marcador');
+        await until('A busca nativa não retornou duas ocorrências.', () => (
+          /^\d+ \/ 2$/.test(get('#find-status').textContent.trim())
+        ));
+      } catch (error) {
+        findFailure = error.message + ' ' + browserState();
+      } finally {
+        if (!get('#find-bar').hidden) click('#find-close');
+      }
 
       shortcut('F12');
-      await until('A DevTools não abriu para confirmar o documento de teste.', () => contains('#devtools-tree', '<body>'));
-      await until('O documento de teste não terminou de carregar no WebView2.', async () => (
-        await evaluatePage('document.readyState === "complete" && document.querySelectorAll("main p").length === 2')
-      ).text === 'true');
-      click('#devtools-close');
-      shortcut('f', true);
-      await until('Ctrl+F não abriu a barra de busca.', () => !get('#find-bar').hidden);
-      fill('#find-query', 'marcador');
-      await until('A busca nativa não retornou duas ocorrências.', () => {
-        if (contains('#find-status', '/ 2')) return true;
-        throw new Error(JSON.stringify({
-          status: get('#find-status').textContent,
-          detail: get('#find-status').title,
-          shellStatus: get('#status').hidden ? '' : get('#status').textContent,
-        }));
-      });
-      click('#find-close');
-      shortcut('F12');
-      await until('A DevTools integrada não inspecionou o documento.', () => contains('#devtools-tree', '<body>'));
+      try {
+        await until('F12 não abriu a DevTools.', () => !get('#devtools-panel').hidden);
+        await until('A DevTools integrada não inspecionou o documento.', () => (
+          [...get('#devtools-tree').querySelectorAll('[data-inspect-node]')]
+            .some((node) => node.textContent === '<body>')
+        ));
+        await until('O documento de teste não contém os dois parágrafos esperados.', async () => (
+          await evaluatePage('document.readyState === "complete" && document.querySelectorAll("main p").length === 2')
+        ).text === 'true');
+      } catch (error) {
+        throw new Error([findFailure, error.message + ' ' + browserState()].filter(Boolean).join(' | '));
+      }
+      if (findFailure) throw new Error(findFailure);
       const stage = get('#site-stage');
       const select = get('#devtools-position');
       const previous = get('#site-viewport').getBoundingClientRect();
@@ -223,6 +264,6 @@
     if (get('#widget-notes').value !== 'Nota de teste do Orla') throw new Error('A nota do espaço ficou indisponível.');
     window.orlaSmokeResult = 'ok';
   } catch (error) {
-    window.orlaSmokeResult = String(error.stack ?? error);
+    window.orlaSmokeResult = String(error.stack ?? error) + '\nInterface: ' + browserState();
   }
 })();
