@@ -1,3 +1,4 @@
+import { bindSplit } from './split.js';
 import { initTabDrag } from './tab-drag.js';
 import { reorderTabs } from './tab-order.js';
 import { duckDuckGo, resolveNavigation } from './address.js';
@@ -89,8 +90,9 @@ async function invoke(command, args = {}) {
   return tauri.core.invoke(command, args);
 }
 
-function mountWorkspace({ id, name, notes = '', tabs: urls = [''], queries = [], pinnedIndices = [], activeIndex = 0, recentlyClosed = [] }) {
-  const workspace = { id, name, notes, activeId: nextId + activeIndex, recentlyClosed };
+function mountWorkspace({ id, name, notes = '', tabs: urls = [''], queries = [], pinnedIndices = [], activeIndex = 0, recentlyClosed = [], split }) {
+  const workspace = { id, name, notes, activeId: nextId + activeIndex, recentlyClosed,
+    split: split ? { left: nextId + split.left, right: nextId + split.right, ratio: split.ratio } : null };
   workspaces.set(id, workspace);
   const pinned = new Set(pinnedIndices);
   for (const [index, url] of urls.entries()) {
@@ -107,11 +109,14 @@ function newWorkspace(name, project = {}) {
   return mountWorkspace({ ...project, id, name });
 }
 
-function serializeTabs(entries, activeId) {
+function serializeTabs(entries, activeId, split) {
+  const left = split ? entries.findIndex(([id]) => id === split.left) : -1;
+  const right = split ? entries.findIndex(([id]) => id === split.right) : -1;
   return {
     tabs: entries.map(([, tab]) => tab.url),
     queries: entries.map(([, tab]) => tab.webSearch?.query || ''),
     activeIndex: Math.max(0, entries.findIndex(([id]) => id === activeId)),
+    ...(left >= 0 && right >= 0 ? { split: { left, right, ratio: split.ratio } } : {}),
     pinnedIndices: entries.flatMap(([, tab], index) => tab.pinned ? [index] : []),
   };
 }
@@ -122,8 +127,8 @@ function saveSession() {
     const groups = new Map([...workspaces.keys()].map((id) => [id, []]));
     for (const [id, tab] of tabs) groups.get(tab.workspaceId).push([id, tab]);
     saveSnapshot(localStorage, {
-      workspaces: [...workspaces.values()].map(({ id, name, notes, activeId, recentlyClosed }) => ({
-        id, name, notes, recentlyClosed, ...serializeTabs(groups.get(id), activeId),
+      workspaces: [...workspaces.values()].map(({ id, name, notes, activeId, recentlyClosed, split }) => ({
+        id, name, notes, recentlyClosed, ...serializeTabs(groups.get(id), activeId, split),
       })),
       projects,
       activeWorkspaceId: activeWorkspace.id,
@@ -168,6 +173,7 @@ function render() {
   if (!addressDirty) address.value = tab.url || tab.webSearch?.query || '';
   home.hidden = tab.loaded || Boolean(tab.webSearch);
   showOffline(tab.failure);
+  renderSplit();
   webSearch.render(tab.webSearch);
   for (const button of document.querySelectorAll('[data-tab-action]')) {
     button.disabled = !tab.loaded;
@@ -338,9 +344,75 @@ function showCurrentAddress() {
   address.value = tab.url || tab.webSearch?.query || '';
 }
 
-function stagePosition() {
-  const { x, y, width, height } = stage.getBoundingClientRect();
-  return { viewport: { x, y, width, height } };
+const splitView = byId('split-view');
+
+function presentedSplit() {
+  const split = activeWorkspace.split;
+  if (!split || ![split.left, split.right].includes(activeWorkspace.activeId)) return null;
+  return [split.left, split.right].every((id) => tabs.get(id)?.url && !tabs.get(id).failure) ? split : null;
+}
+
+function renderSplit() {
+  const split = presentedSplit();
+  splitView.hidden = !split;
+  if (!split) return;
+  const percent = Math.round(split.ratio * 100);
+  splitView.style.setProperty('--split-left', percent + '%');
+  byId('split-divider').setAttribute('aria-valuenow', percent);
+  for (const side of ['left', 'right']) {
+    const id = split[side];
+    const tab = tabs.get(id);
+    const button = byId('split-' + side + '-title');
+    button.textContent = tab.title || new URL(tab.url).hostname;
+    button.title = tab.url;
+    button.setAttribute('aria-current', String(id === activeWorkspace.activeId));
+  }
+}
+
+function viewportFor(id) {
+  const split = presentedSplit();
+  const pane = split ? byId(id === split.left ? 'split-left' : 'split-right') : stage;
+  const { x, y, width, height } = pane.getBoundingClientRect();
+  return { x, y, width, height };
+}
+
+function visibleIds() {
+  const split = presentedSplit();
+  return split ? [split.left, split.right] : [activeWorkspace.activeId];
+}
+
+function visiblePanes() {
+  return document.querySelector('dialog[open]') ? [] : visibleIds().filter((id) => {
+    const tab = tabs.get(id);
+    return tab.loaded && tab.url && !tab.failure;
+  }).map((id) => ({ id, viewport: viewportFor(id) }));
+}
+
+bindSplit(splitView, (ratio) => {
+  const split = presentedSplit();
+  if (!split) return;
+  split.ratio = ratio;
+  renderSplit();
+  scheduleLayout();
+}, saveSession);
+for (const side of ['left', 'right']) {
+  byId('split-' + side + '-title').addEventListener('click', () => schedule(() => selectTab(presentedSplit()?.[side])));
+}
+byId('split-close').addEventListener('click', () => schedule(async () => {
+  activeWorkspace.split = null;
+  saveSession();
+  await syncView();
+}));
+
+function setSplitFocus(id) {
+  const split = presentedSplit();
+  if (!split || activeWorkspace.activeId === id || (id !== split.left && id !== split.right)) return;
+  activeWorkspace.activeId = id;
+  omnibox.close();
+  showCurrentAddress();
+  render();
+  refreshTabList();
+  saveSession();
 }
 
 async function selectTab(id) {
@@ -434,7 +506,10 @@ function updateTabTitle(id, url, title) {
     tab.visit.title = title;
     saveHistory();
   }
-  if (tab.workspaceId === activeWorkspace.id) refreshTabList();
+  if (tab.workspaceId === activeWorkspace.id) {
+    refreshTabList();
+    renderSplit();
+  }
 }
 
 function resetTabPreview(tab) {
@@ -648,6 +723,7 @@ function detachActiveWorkspaceTab(id) {
   const ids = orderedTabs().map(([tabId]) => tabId);
   const index = ids.indexOf(id);
   tabs.delete(id);
+  if (activeWorkspace.split && [activeWorkspace.split.left, activeWorkspace.split.right].includes(id)) activeWorkspace.split = null;
   if (id !== activeWorkspace.activeId) return;
   if (ids.length === 1) createTab();
   else activeWorkspace.activeId = ids[index + 1] ?? ids[index - 1];
@@ -663,26 +739,30 @@ async function syncView(focusTabId) {
   refreshTabList();
   if (!home.hidden && !byId('home-resume').hidden) renderResume();
   if (!tauri) return;
-  const tab = tabs.get(activeWorkspace.activeId);
-  if (!tab.url || tab.failure || document.querySelector('dialog[open]')) {
-    await invoke('show_tab', { id: null, focus: Boolean(tab.failure) });
-    return;
-  }
-  if (!tab.loaded) {
-    await invoke('show_tab', { id: null });
-    try {
-      await invoke('navigate_tab', { id: activeWorkspace.activeId, address: tab.url, ...stagePosition() });
-    } catch {
-      tab.failure = 'navigation';
+  if (!document.querySelector('dialog[open]')) {
+    for (const id of visibleIds()) {
+      const tab = tabs.get(id);
+      if (!tab?.url || tab.failure || tab.loaded) continue;
+      // If one split navigation already failed, use the now-visible layout for the next view.
+      renderSplit();
+      try {
+        await invoke('navigate_tab', { id, address: tab.url, viewport: viewportFor(id) });
+      } catch {
+        tab.failure = 'navigation';
+      }
       tab.loaded = true;
-      render();
-      return;
     }
-    tab.loaded = true;
     render();
+    await pageActions.apply().catch(showError);
   }
-  await pageActions.apply().catch(showError);
-  await invoke('show_tab', { id: activeWorkspace.activeId, focus: focusTabId === activeWorkspace.activeId, ...stagePosition() });
+  const panes = visiblePanes();
+  const active = tabs.get(activeWorkspace.activeId);
+  const hasActivePane = panes.some(({ id }) => id === activeWorkspace.activeId);
+  await invoke('show_tab', {
+    id: hasActivePane ? activeWorkspace.activeId : null,
+    focus: (hasActivePane && focusTabId === activeWorkspace.activeId) || Boolean(active.failure && !panes.length),
+    panes,
+  });
 }
 
 async function go(url) {
@@ -694,7 +774,7 @@ async function go(url) {
   const id = activeWorkspace.activeId;
   const tab = tabs.get(id);
   try {
-    await invoke('navigate_tab', { id, address: target, ...stagePosition() });
+    await invoke('navigate_tab', { id, address: target, viewport: viewportFor(id) });
     delete tab.failure;
   } catch {
     tab.failure = 'navigation';
@@ -769,6 +849,8 @@ function openTabOptions(id) {
   closeTabPreview();
   optionsTabId = id;
   byId('tab-dialog-title').textContent = tabRows.get(id).select.getAttribute('aria-label');
+  const active = tabs.get(activeWorkspace.activeId);
+  byId('tab-menu-split').disabled = id === activeWorkspace.activeId || !tab.url || !active?.url || Boolean(tab.failure || active.failure);
   byId('tab-menu-pin').disabled = !tab.url;
   byId('tab-menu-pin').textContent = tab.pinned ? 'Desafixar aba' : 'Fixar aba';
   byId('tab-menu-up').disabled = neighboringTab(id, -1) === undefined;
@@ -790,6 +872,15 @@ function tabOption(action) {
   });
 }
 
+byId('tab-menu-split').addEventListener('click', () => tabOption(async (id) => {
+  const left = activeWorkspace.activeId;
+  if (left === id || !tabs.get(left)?.url || !tabs.get(id)?.url) return;
+  activeWorkspace.split = { left, right: id, ratio: .5 };
+  activeWorkspace.activeId = id;
+  showCurrentAddress();
+  saveSession();
+  await syncView(id);
+}));
 byId('tab-menu-pin').addEventListener('click', () => tabOption(togglePin));
 byId('tab-menu-up').addEventListener('click', () => tabOption((id) => nudgeTab(id, -1)));
 byId('tab-menu-down').addEventListener('click', () => tabOption((id) => nudgeTab(id, 1)));
@@ -870,7 +961,7 @@ const projectControls = initProjects({
     const entries = workspaceTabs().filter(([, tab]) => hasContent(tab));
     const project = readSavedProject({
       name, savedAt: Date.now(), notes: activeWorkspace.notes,
-      ...serializeTabs(entries, activeWorkspace.activeId),
+      ...serializeTabs(entries, activeWorkspace.activeId, activeWorkspace.split),
     });
     if (!project) return 'Abra uma página ou escreva uma nota antes de salvar a sessão.';
     return addProject(project) || 'Não foi possível gravar a sessão neste dispositivo.';
@@ -1160,7 +1251,7 @@ function scheduleLayout() {
     resizePending = false;
     resizing = true;
     try {
-      await invoke('resize_tabs', stagePosition());
+      await invoke('resize_tabs', { panes: visiblePanes() });
     } catch (error) {
       showError(error);
     } finally {
@@ -1223,9 +1314,9 @@ if (tauri) {
       if (payload.failure) {
         tab.failure = payload.failure;
         tab.loaded = true;
-        if (id === activeWorkspace.activeId) {
+        if (tab.workspaceId === activeWorkspace.id) {
           await syncView();
-          byId('offline-retry').focus();
+          if (id === activeWorkspace.activeId) byId('offline-retry').focus();
         }
         return;
       }
@@ -1282,9 +1373,17 @@ if (tauri) {
       downloads.reportError(error);
     }
     await tauri.event.listen('orla-devtools', ({ payload }) => devtools.handle(payload));
-    await tauri.event.listen('orla-shortcut', ({ payload }) => runShortcut(payload));
+    await tauri.event.listen('orla-tab-focus', ({ payload }) => schedule(() => setSplitFocus(payload)));
+    await tauri.event.listen('orla-shortcut', ({ payload }) => schedule(() => {
+      if (typeof payload === 'string') runShortcut(payload);
+      else {
+        setSplitFocus(payload.id);
+        runShortcut(payload.action);
+      }
+    }));
     await syncView();
   });
-  new ResizeObserver(scheduleLayout).observe(stage);
+  const stageObserver = new ResizeObserver(scheduleLayout);
+  for (const pane of [stage, byId('split-left'), byId('split-right')]) stageObserver.observe(pane);
   window.addEventListener('resize', scheduleLayout);
 }

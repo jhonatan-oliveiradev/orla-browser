@@ -129,32 +129,39 @@ async fn navigate_tab(
         shortcuts::attach(&view)?;
         site_events::attach(&view)?;
     }
+    view.hide().map_err(as_message)?;
     view.navigate(url).map_err(as_message)
+}
+
+#[derive(serde::Deserialize)]
+struct VisibleTab {
+    id: u32,
+    viewport: Viewport,
 }
 
 #[tauri::command]
 async fn show_tab(
-    caller: Webview, app: AppHandle, id: Option<u32>, focus: Option<bool>, viewport: Option<Viewport>,
+    caller: Webview, app: AppHandle, id: Option<u32>, focus: Option<bool>, panes: Option<Vec<VisibleTab>>,
 ) -> CommandResult {
     ui_only(&caller)?;
-    let active = id.map(tab_label);
+    let window = app.get_window(SHELL).ok_or("Janela indisponível.")?;
+    let panes = panes.unwrap_or_default();
+    let visible = panes.iter().take(2).map(|pane| (tab_label(pane.id), &pane.viewport)).collect::<Vec<_>>();
     for (label, view) in app.webviews() {
-        if label.starts_with("tab-") && Some(&label) != active.as_ref() {
+        if label.starts_with("tab-") && !visible.iter().any(|(shown, _)| shown == &label) {
             view.hide().map_err(as_message)?;
         }
     }
-    if id.is_none() && focus == Some(true) {
-        if let Some(shell) = app.get_webview(SHELL) {
-            shell.set_focus().map_err(as_message)?;
+    for (label, viewport) in &visible {
+        if let Some(view) = app.get_webview(label) {
+            view.set_bounds(viewport.bounds(&window)?).map_err(as_message)?;
+            view.show().map_err(as_message)?;
         }
     }
-    if let Some(view) = active.and_then(|label| app.get_webview(&label)) {
-        if let Some(viewport) = viewport {
-            let window = app.get_window(SHELL).ok_or("Janela indisponível.")?;
-            view.set_bounds(viewport.bounds(&window)?).map_err(as_message)?;
-        }
-        view.show().map_err(as_message)?;
-        if focus == Some(true) {
+    if focus == Some(true) {
+        let label = id.map(tab_label).filter(|id| visible.iter().any(|(label, _)| label == id))
+            .unwrap_or_else(|| SHELL.to_owned());
+        if let Some(view) = app.get_webview(&label) {
             view.set_focus().map_err(as_message)?;
         }
     }
@@ -162,15 +169,12 @@ async fn show_tab(
 }
 
 #[tauri::command]
-async fn resize_tabs(
-    caller: Webview, app: AppHandle, viewport: Viewport,
-) -> CommandResult {
+async fn resize_tabs(caller: Webview, app: AppHandle, panes: Vec<VisibleTab>) -> CommandResult {
     ui_only(&caller)?;
     let window = app.get_window(SHELL).ok_or("Janela indisponível.")?;
-    let bounds = viewport.bounds(&window)?;
-    for (label, view) in app.webviews() {
-        if label.starts_with("tab-") {
-            view.set_bounds(bounds).map_err(as_message)?;
+    for pane in panes.into_iter().take(2) {
+        if let Some(view) = app.get_webview(&tab_label(pane.id)) {
+            view.set_bounds(pane.viewport.bounds(&window)?).map_err(as_message)?;
         }
     }
     Ok(())

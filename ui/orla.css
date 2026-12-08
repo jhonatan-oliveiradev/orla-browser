@@ -678,3 +678,15 @@ dialog :is(input, select, button):focus-visible, #find-bar :is(input, button):fo
 .tab-dialog-actions kbd { color: var(--muted); }
 #tab-menu-move-form[hidden] { display: none; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; clip-path: inset(50%); overflow: hidden; white-space: nowrap; }
+
+
+#site-viewport { position: relative; }
+#split-view { display: grid; position: absolute; inset: 0; grid-template-columns: minmax(0,var(--split-left, 50%)) 8px minmax(0,1fr); background: var(--toolbar); }
+#split-view[hidden] { display: none; }
+.split-pane { display: grid; grid-template-rows: 32px minmax(0,1fr); min-width: 0; }
+.split-pane-heading { display: flex; min-width: 0; }
+.split-pane button { min-width: 0; font-size: 12px; color: var(--muted); }
+.split-pane [id$="-title"] { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: start; padding-inline: 9px; flex: 1; }
+.split-pane [aria-current="true"] { color: var(--text); box-shadow: inset 0 -2px var(--accent); background: var(--active-surface); }
+#split-divider { cursor: col-resize; touch-action: none; background: var(--line); }
+#split-divider:hover, #split-divider:focus-visible { background: var(--accent); outline-offset: -2px; }

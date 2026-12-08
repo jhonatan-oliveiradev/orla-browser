@@ -83,6 +83,11 @@
         </form>
       </div>
       <div id="site-viewport" class="site-viewport">
+        <section id="split-view" aria-label="Abas lado a lado" hidden>
+          <div class="split-pane"><button id="split-left-title" type="button"></button><div id="split-left"></div></div>
+          <div id="split-divider" role="separator" aria-orientation="vertical" aria-label="Largura do painel esquerdo" tabindex="0" aria-valuemin="28" aria-valuemax="72" aria-valuenow="50"></div>
+          <div class="split-pane"><div class="split-pane-heading"><button id="split-right-title" type="button"></button><button id="split-close" type="button" class="icon" aria-label="Encerrar tela dividida" data-static-icon="close"></button></div><div id="split-right"></div></div>
+        </section>
         <main id="home">
           <div class="home-art" aria-hidden="true">
             <svg viewBox="0 0 567 670" preserveAspectRatio="none" focusable="false">
@@ -394,6 +399,7 @@
     </header>
     <p id="tab-dialog-title" class="tab-dialog-title"></p>
     <div class="tab-dialog-actions">
+      <button type="button" id="tab-menu-split">Abrir lado a lado</button>
       <button type="button" id="tab-menu-pin">Fixar aba</button>
       <button type="button" id="tab-menu-duplicate">Duplicar aba</button>
       <button type="button" id="tab-menu-up">Mover para cima <kbd>Alt+↑</kbd></button>
