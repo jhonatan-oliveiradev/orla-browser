@@ -1,3 +1,4 @@
+import { isSearchEngine } from './address.js';
 import { readAppearance } from './appearance.js';
 import { sidebarWidth } from './sidebar.js';
 
@@ -140,5 +141,6 @@ export function readSession(serialized, legacyNote, backup) {
   };
   const appearance = readAppearance(saved?.appearance);
   const searchProvider = typeof saved?.searchProvider === 'string' ? saved.searchProvider.slice(0, 500) : '';
-  return { workspaces, activeWorkspaceId, notes, projects, favorites, favoriteFolders, sidebar, appearance, searchProvider, recovered: Boolean(recovered) };
+  const searchEngine = isSearchEngine(saved?.searchEngine) ? saved.searchEngine : 'orla';
+  return { workspaces, activeWorkspaceId, notes, projects, favorites, favoriteFolders, sidebar, appearance, searchProvider, searchEngine, recovered: Boolean(recovered) };
 }
