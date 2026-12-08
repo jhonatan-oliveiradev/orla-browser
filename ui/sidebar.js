@@ -68,4 +68,12 @@ export function initSidebar({ width, collapsed, onChange, onResize }) {
   });
 
   render();
+  return {
+    set(next) {
+      width = sidebarWidth(next.width);
+      collapsed = next.collapsed === true;
+      render();
+      onResize();
+    },
+  };
 }
