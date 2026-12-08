@@ -1,7 +1,7 @@
 import { initTabDrag } from './tab-drag.js';
 import { reorderTabs } from './tab-order.js';
 import { duckDuckGo, resolveNavigation } from './address.js';
-import { readBookmarkFile } from './bookmarks.js';
+import { planBookmarkImport, readBookmarkFile } from './bookmarks.js';
 import { initProjects } from './projects.js';
 import { initPageActions } from './page-actions.js';
 import { initDevTools } from './devtools.js';
@@ -60,6 +60,7 @@ const session = readSession(snapshot, legacyNote, backup);
 const projects = session.projects;
 const knownTitles = new Map(history.slice().reverse().map(({ url, title }) => [url, title]));
 const favorites = session.favorites;
+const favoriteFolders = session.favoriteFolders;
 const tabs = new Map();
 const workspaces = new Map();
 let nextId = 0;
@@ -127,7 +128,7 @@ function saveSession() {
       })),
       projects,
       activeWorkspaceId: activeWorkspace.id,
-      favorites: Array.from(favorites, ([url, title]) => ({ url, title })),
+      favorites: Array.from(favorites, ([url, title]) => ({ url, title, ...(favoriteFolders.has(url) ? { folder: favoriteFolders.get(url) } : {}) })),
       sidebar: sidebarSettings,
       appearance,
       searchProvider,
@@ -183,7 +184,9 @@ function render() {
 
 function renderFavorites() {
   const list = byId('favorites-list');
+  const expanded = new Set([...list.querySelectorAll('details[open]')].map((node) => node.dataset.folder));
   list.replaceChildren();
+  const folders = new Map();
   byId('favorites-empty').hidden = favorites.size > 0;
   for (const [url, title] of favorites) {
     const button = document.createElement('button');
@@ -200,35 +203,117 @@ function renderFavorites() {
     button.append(mark, text);
     button.title = url;
     button.addEventListener('click', () => schedule(() => go(url)));
-    list.append(button);
+    let destination = list;
+    const path = favoriteFolders.get(url) || [];
+    for (let i = 0; i < path.length; i++) {
+      const key = JSON.stringify(path.slice(0, i + 1));
+      if (!folders.has(key)) {
+        const folder = document.createElement('details');
+        folder.className = 'bookmark-folder';
+        folder.dataset.folder = key;
+        folder.open = expanded.has(key);
+        const name = document.createElement('summary');
+        name.textContent = path[i];
+        const contents = document.createElement('div');
+        contents.className = 'bookmark-folder-items';
+        folder.append(name, contents);
+        destination.append(folder);
+        folders.set(key, contents);
+      }
+      destination = folders.get(key);
+    }
+    destination.append(button);
   }
 }
 
 const bookmarkFile = byId('bookmarks-file');
-byId('bookmarks-import').addEventListener('click', () => bookmarkFile.click());
+const bookmarkDialog = byId('bookmark-import-dialog');
+const bookmarkChoose = byId('bookmarks-import');
+const bookmarkUndo = byId('bookmarks-undo');
+const bookmarkStatus = byId('bookmarks-status');
+const bookmarkConfirm = byId('bookmarks-confirm');
+let bookmarkPreview = null;
+let undoBookmarks = [];
+
+bookmarkChoose.addEventListener('click', () => bookmarkFile.click());
 bookmarkFile.addEventListener('change', async () => {
   const file = bookmarkFile.files[0];
   bookmarkFile.value = '';
   if (!file) return;
-  const feedback = byId('bookmarks-status');
+  bookmarkChoose.disabled = true;
+  bookmarkStatus.textContent = '';
   try {
-    const incoming = await readBookmarkFile(file);
-    const added = [];
-    for (const [url, title] of incoming) {
-      if (favorites.has(url)) continue;
-      favorites.set(url, title);
-      added.push(url);
-    }
-    if (added.length && !saveSession()) {
-      for (const url of added) favorites.delete(url);
-      throw new Error('Não foi possível salvar os favoritos neste dispositivo.');
-    }
-    renderFavorites();
-    render();
-    feedback.textContent = added.length ? added.length + (added.length === 1 ? ' favorito importado.' : ' favoritos importados.') : 'Os favoritos do arquivo já estão salvos.';
+    bookmarkPreview = await readBookmarkFile(file);
+    const { additions, duplicates, ignored, folderCount } = planBookmarkImport(bookmarkPreview, favorites);
+    byId('bookmarks-preview-summary').textContent =
+      `${additions.length} novos · ${folderCount} pastas · ${duplicates} repetidos · ${ignored} incompatíveis`;
+    const paths = [...new Set(additions.map(({ folder }) => folder.join(' › ')).filter(Boolean))];
+    const sample = byId('bookmarks-preview-folders');
+    sample.textContent = paths.slice(0, 4).join(' · ') + (paths.length > 4 ? ' · …' : '');
+    sample.hidden = paths.length === 0;
+    bookmarkConfirm.disabled = additions.length === 0;
+    bookmarkDialog.showModal();
   } catch (error) {
-    feedback.textContent = error.message;
+    bookmarkStatus.textContent = error.message;
+  } finally {
+    bookmarkChoose.disabled = false;
   }
+});
+
+byId('bookmarks-cancel').addEventListener('click', () => bookmarkDialog.close());
+bookmarkDialog.addEventListener('close', () => {
+  // Guard against a queued close event from a previous opening.
+  if (!bookmarkDialog.open) bookmarkPreview = null;
+  if (!bookmarkDialog.open && !home.hidden) bookmarkChoose.focus();
+});
+bookmarkConfirm.addEventListener('click', () => {
+  if (!bookmarkPreview) return;
+  const { additions, duplicates, ignored } = planBookmarkImport(bookmarkPreview, favorites);
+  if (!additions.length) {
+    bookmarkStatus.textContent = 'Nenhum favorito novo para importar.';
+    bookmarkDialog.close();
+    return;
+  }
+  for (const { url, title, folder } of additions) {
+    favorites.set(url, title);
+    if (folder.length) favoriteFolders.set(url, folder);
+  }
+  if (!saveSession()) {
+    for (const { url } of additions) {
+      favorites.delete(url);
+      favoriteFolders.delete(url);
+    }
+    bookmarkStatus.textContent = 'Não foi possível salvar os favoritos neste dispositivo.';
+    bookmarkDialog.close();
+    return;
+  }
+  undoBookmarks = additions;
+  bookmarkUndo.hidden = false;
+  renderFavorites();
+  render();
+  bookmarkStatus.textContent = `Importados: ${additions.length}. Repetidos: ${duplicates}. Incompatíveis: ${ignored}.`;
+  bookmarkDialog.close();
+});
+bookmarkUndo.addEventListener('click', () => {
+  if (!undoBookmarks.length) return;
+  for (const { url } of undoBookmarks) {
+    favorites.delete(url);
+    favoriteFolders.delete(url);
+  }
+  if (!saveSession()) {
+    for (const { url, title, folder } of undoBookmarks) {
+      favorites.set(url, title);
+      if (folder.length) favoriteFolders.set(url, folder);
+    }
+    bookmarkStatus.textContent = 'Não foi possível desfazer a importação neste dispositivo.';
+    return;
+  }
+  undoBookmarks = [];
+  bookmarkUndo.hidden = true;
+  renderFavorites();
+  render();
+  bookmarkStatus.textContent = 'Última importação desfeita.';
+  bookmarkChoose.focus();
 });
 
 notesInput.addEventListener('input', () => {
@@ -925,8 +1010,13 @@ tabFilter.addEventListener('input', () => { tabDrag.end(); refreshTabList(); });
 favoriteButton.addEventListener('click', () => {
   const url = tabs.get(activeWorkspace.activeId).url;
   if (!url) return;
-  if (favorites.has(url)) favorites.delete(url);
-  else favorites.set(url, new URL(url).hostname);
+  if (favorites.has(url)) {
+    favorites.delete(url);
+    favoriteFolders.delete(url);
+    // A later re-favorite is an independent user action, not part of undo.
+    undoBookmarks = undoBookmarks.filter((entry) => entry.url !== url);
+    bookmarkUndo.hidden = !undoBookmarks.length;
+  } else favorites.set(url, new URL(url).hostname);
   saveSession();
   renderFavorites();
   setIcon(favoriteButton, favorites.has(url) ? 'starred' : 'star', true);
