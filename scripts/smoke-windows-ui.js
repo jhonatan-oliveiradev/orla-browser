@@ -164,6 +164,12 @@
     get('#favorites-list details details button[title$="/favorito-teste"]')?.textContent.includes('Favorito de migração')
   );
 
+  const restoredNativeFavicon = () => (
+    [...get('#favorites-list').querySelectorAll('button[title]')].some(button => (
+      button.title === url && button.querySelector('.favorite-mark[data-favicon="visible"] img')?.src.startsWith('data:image/png;base64,')
+    ))
+  );
+
   const restoredProfileBookmark = () => (
     get('#favorites-list details details button[title$="/perfil-teste"]')?.textContent.includes('Favorito do perfil') &&
     !get('#favorites-list button[title$="/apagado-teste"]')
@@ -175,6 +181,7 @@
       await until('A pasta aninhada não foi restaurada após reinício.', restoredBookmark);
       await until('O favorito importado do perfil não persistiu sem a lixeira.', restoredProfileBookmark);
       await until('O tema, a busca ou a barra lateral não persistiram.', restoredQuickSetup);
+      await until('O favicon do favorito salvo não foi restaurado.', restoredNativeFavicon);
       await until('O par, a posição do divisor ou o painel selecionado não persistiram.', restoredPair);
       await until('A aba do projeto não foi restaurada.', () => contains('#tab-list', 'Teste local Orla'));
       click('#downloads-toggle');
@@ -219,7 +226,18 @@
       await until('O ajuste rápido não foi salvo.', restoredQuickSetup);
       await until('Uma janela modal continuou aberta após o ajuste rápido.', () => !get('dialog[open]'));
       click('#home-widgets-tab');
+      fill('#widget-notes', '# Foco\n- **Primeiro passo**');
+      click('#notes-preview-toggle');
+      if (!contains('#notes-preview h3', 'Foco') || !contains('#notes-preview li strong', 'Primeiro passo')) {
+        throw new Error('A prévia Markdown não formatou os títulos ou a lista.');
+      }
+      click('#notes-preview-toggle');
       fill('#widget-notes', 'Nota de teste do Orla');
+      click('#pomodoro-toggle');
+      await until('O Pomodoro não iniciou.', () => contains('#pomodoro-toggle', 'Pausar'));
+      click('#pomodoro-toggle');
+      await until('O Pomodoro não pausou.', () => !contains('#pomodoro-toggle', 'Pausar'));
+      click('#pomodoro-reset');
 
       await exerciseOfflineGame();
 
@@ -239,6 +257,9 @@
       } finally {
         await unlisten();
       }
+
+      click('#favorite-page');
+      await until('O WebView2 não salvou o favicon real da página nos favoritos.', restoredNativeFavicon);
 
       // Keep the checks independent so a failure in one does not mask the other.
       let findFailure;

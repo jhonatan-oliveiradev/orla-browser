@@ -14,6 +14,11 @@ const fixture = createServer((request, response) => {
     request.socket.destroy();
     return;
   }
+  if (request.url === '/fixture-icon.png') {
+    response.writeHead(200, { 'Content-Type': 'image/png' });
+    response.end(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAOUlEQVR42mPUlrP7z0ABYGKgEFBsAAsyZ91DM6I0BcmfGqxewOVMfN4beC/QLgyIjdKB9wLj0M9MAOfRCvb6ObeYAAAAAElFTkSuQmCC', 'base64'));
+    return;
+  }
   if (request.url === '/fixture.txt') {
     response.writeHead(200, { 'Content-Type': 'text/plain', 'Content-Disposition': 'attachment; filename=orla-smoke.txt' });
     response.end('Download de teste do Orla.');
@@ -21,7 +26,7 @@ const fixture = createServer((request, response) => {
   }
   response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
   const title = request.url === '/second' ? 'Segundo painel Orla' : 'Teste local Orla';
-  response.end('<!doctype html><title>' + title + '</title><style>body{background:white}</style><main><p>marcador</p><p>marcador</p><a id="download" href="/fixture.txt" download>Baixar</a></main>');
+  response.end('<!doctype html><title>' + title + '</title><link rel="icon" href="/fixture-icon.png"><style>body{background:white}</style><main><p>marcador</p><p>marcador</p><a id="download" href="/fixture.txt" download>Baixar</a></main>');
 });
 fixture.listen(0, '127.0.0.1');
 await once(fixture, 'listening');

@@ -1,4 +1,6 @@
+import { initPomodoro } from './pomodoro.js';
 const timeFormat = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' });
+const zoneFormat = new Intl.DateTimeFormat('pt-BR', { timeZoneName: 'short' });
 const dateFormat = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'full' });
 
 export function initHome(refreshResume) {
@@ -6,6 +8,15 @@ export function initHome(refreshResume) {
   const tabs = [...tabList.querySelectorAll('[role="tab"]')];
   const clock = document.getElementById('widget-clock');
   const dateLabel = document.getElementById('widget-date');
+  const zoneLabel = document.getElementById('widget-zone');
+  const home = document.getElementById('home');
+  const widgets = document.getElementById('home-widgets');
+  const showPomodoro = initPomodoro(document.getElementById('pomodoro'));
+  const refreshPomodoro = () => showPomodoro(!home.hidden && !widgets.hidden);
+  const observe = new MutationObserver(refreshPomodoro);
+  observe.observe(home, { attributes: true, attributeFilter: ['hidden'] });
+  observe.observe(widgets, { attributes: true, attributeFilter: ['hidden'] });
+  refreshPomodoro();
   let timer;
 
   function updateClock() {
@@ -14,6 +25,7 @@ export function initHome(refreshResume) {
     clock.dateTime = time;
     clock.textContent = time;
     dateLabel.textContent = dateFormat.format(now);
+    zoneLabel.textContent = zoneFormat.formatToParts(now).find(({ type }) => type === 'timeZoneName')?.value || '';
     timer = setTimeout(updateClock, 60_000 - now.getTime() % 60_000);
   }
 

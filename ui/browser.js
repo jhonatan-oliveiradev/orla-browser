@@ -17,6 +17,8 @@ import { addVisit, HISTORY_KEY, matchesPage, pageTitle, readHistory, suggestPage
 import { initOmnibox } from './omnibox.js';
 import { initWebSearch, providerAddress } from './web-search.js';
 import { initHome } from './home.js';
+import { renderNotesMarkdown } from './notes-markdown.js';
+import { createFavoriteIcons, encodeFavoriteIcon, favoriteIconOrigin, setFavoriteMark } from './favorite-icons.js';
 import { initSidebar } from './sidebar.js';
 import { LEGACY_NOTE_KEY, readSavedProject, readSession, saveSnapshot, SESSION_BACKUP_KEY, SESSION_KEY, websiteAddress, workspaceNotes } from './session.js';
 import { initWorkspaces } from './workspaces.js';
@@ -43,6 +45,9 @@ const reopenButton = byId('reopen-tab');
 const favoriteButton = byId('favorite-page');
 const notesInput = byId('widget-notes');
 const notesStatus = byId('notes-status');
+const notesPreview = byId('notes-preview');
+const toggleNotesPreview = byId('notes-preview-toggle');
+let previewedNote;
 
 let snapshot = null;
 let backup = null;
@@ -62,6 +67,10 @@ const session = readSession(snapshot, legacyNote, backup);
 const projects = session.projects;
 const knownTitles = new Map(history.slice().reverse().map(({ url, title }) => [url, title]));
 const favorites = session.favorites;
+let iconStorage;
+try { iconStorage = tauri ? window.localStorage : undefined; } catch { /* Storage is optional. */ }
+const favoriteIcons = createFavoriteIcons(favorites, iconStorage);
+const favoriteMarks = new Map();
 const favoriteFolders = session.favoriteFolders;
 const tabs = new Map();
 const workspaces = new Map();
@@ -171,6 +180,10 @@ function render() {
   pageActions.set(page);
   workspaceControls.renderCurrent(activeWorkspace.name);
   if (notesInput.value !== activeWorkspace.notes) notesInput.value = activeWorkspace.notes;
+  if (!notesPreview.hidden && previewedNote !== notesInput.value) {
+    previewedNote = notesInput.value;
+    renderNotesMarkdown(previewedNote, notesPreview);
+  }
   byId('notes-workspace').textContent = activeWorkspace.name;
   notesStatus.textContent = storageFailed ? 'Alterações ainda não salvas.' : 'Salvo neste dispositivo';
   updateWindowTitle();
@@ -195,6 +208,8 @@ function renderFavorites() {
   const list = byId('favorites-list');
   const expanded = new Set([...list.querySelectorAll('details[open]')].map((node) => node.dataset.folder));
   list.replaceChildren();
+  favoriteMarks.clear();
+  favoriteIcons.prune();
   const folders = new Map();
   byId('favorites-empty').hidden = favorites.size > 0;
   for (const [url, title] of favorites) {
@@ -202,7 +217,14 @@ function renderFavorites() {
     const mark = document.createElement('span');
     mark.className = 'favorite-mark';
     mark.setAttribute('aria-hidden', 'true');
-    mark.textContent = Array.from(title)[0].toLocaleUpperCase('pt-BR');
+    const placeholder = document.createElement('span');
+    placeholder.textContent = Array.from(title)[0].toLocaleUpperCase('pt-BR');
+    mark.append(placeholder);
+    setFavoriteMark(mark, favoriteIcons.get(url));
+    const origin = favoriteIconOrigin(url);
+    const marks = favoriteMarks.get(origin) || [];
+    marks.push(mark);
+    favoriteMarks.set(origin, marks);
     const text = document.createElement('span');
     const name = document.createElement('strong');
     name.textContent = title;
@@ -337,6 +359,18 @@ bookmarkUndo.addEventListener('click', () => {
   render();
   bookmarkStatus.textContent = 'Última importação desfeita.';
   bookmarkChoose.focus();
+});
+
+toggleNotesPreview.addEventListener('click', () => {
+  const show = notesPreview.hidden;
+  notesPreview.hidden = !show;
+  notesInput.hidden = show;
+  toggleNotesPreview.textContent = show ? 'Editar nota' : 'Prévia Markdown';
+  toggleNotesPreview.setAttribute('aria-pressed', String(show));
+  if (show) {
+    previewedNote = notesInput.value;
+    renderNotesMarkdown(previewedNote, notesPreview);
+  } else notesInput.focus();
 });
 
 notesInput.addEventListener('input', () => {
@@ -618,6 +652,7 @@ function resetTabPreview(tab) {
   delete tab.socialTitle;
   delete tab.description;
   delete tab.thumbnail;
+  delete tab.favicon;
   delete tab.ready;
 }
 
@@ -1116,7 +1151,7 @@ for (const button of [byId('new-tab'), byId('add-tab')]) {
 reopenButton.addEventListener('click', () => schedule(reopenTab));
 tabFilter.addEventListener('input', () => { tabDrag.end(); refreshTabList(); });
 favoriteButton.addEventListener('click', () => {
-  const url = tabs.get(activeWorkspace.activeId).url;
+  const { url, favicon } = tabs.get(activeWorkspace.activeId);
   if (!url) return;
   if (favorites.has(url)) {
     favorites.delete(url);
@@ -1124,7 +1159,10 @@ favoriteButton.addEventListener('click', () => {
     // A later re-favorite is an independent user action, not part of undo.
     undoBookmarks = undoBookmarks.filter((entry) => entry.url !== url);
     bookmarkUndo.hidden = !undoBookmarks.length;
-  } else favorites.set(url, new URL(url).hostname);
+  } else {
+    favorites.set(url, new URL(url).hostname);
+    if (favicon) favoriteIcons.remember(url, favicon);
+  }
   saveSession();
   renderFavorites();
   setIcon(favoriteButton, favorites.has(url) ? 'starred' : 'star', true);
@@ -1478,6 +1516,19 @@ if (tauri) {
       tab.socialTitle = pageTitle(payload.page.socialTitle);
       if (!tab.title) updateTabTitle(id, url, pageTitle(payload.page.title) || tab.socialTitle);
       if (!tabPreview.hidden && Number(previewTarget?.dataset.tabId) === id) renderTabPreview();
+    }));
+    await tauri.event.listen('orla-favicon', ({ payload }) => schedule(() => {
+      const tab = typeof payload.id === 'string' && tabs.get(Number(payload.id.slice(4)));
+      const url = websiteAddress(payload.url);
+      if (!tab || !url || tab.url !== url || tab.failure) return;
+      const data = encodeFavoriteIcon(payload.png);
+      if (!data) return;
+      tab.favicon = data;
+      if (favoriteIcons.remember(url, data)) {
+        for (const mark of favoriteMarks.get(favoriteIconOrigin(url)) || []) {
+          setFavoriteMark(mark, favoriteIcons.get(url));
+        }
+      }
     }));
     await tauri.event.listen('orla-tab-preview', ({ payload }) => {
       const tab = tabs.get(payload.id);

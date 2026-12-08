@@ -5,7 +5,8 @@ use tauri::{async_runtime::channel, AppHandle, Emitter, Manager, Webview};
 use webview2_com::{
     Microsoft::Web::WebView2::Win32::*, take_pwstr, BytesReceivedChangedEventHandler,
     CallDevToolsProtocolMethodCompletedHandler, ExecuteScriptCompletedHandler,
-    DownloadStartingEventHandler, NavigationCompletedEventHandler, NavigationStartingEventHandler,
+    DownloadStartingEventHandler, FaviconChangedEventHandler, GetFaviconCompletedHandler,
+    NavigationCompletedEventHandler, NavigationStartingEventHandler,
     NewWindowRequestedEventHandler, StateChangedEventHandler,
 };
 
@@ -54,6 +55,43 @@ fn read_metadata(core: &ICoreWebView2, id: String, app: AppHandle) {
     }));
     let script = windows_core::HSTRING::from(READ_METADATA);
     let _ = unsafe { core.ExecuteScript(&script, &callback) };
+}
+
+fn page_source(core: &ICoreWebView2) -> Option<String> {
+    let mut source = windows_core::PWSTR::null();
+    unsafe { core.Source(&mut source).ok()? };
+    Some(take_pwstr(source))
+}
+
+fn read_favicon(core: &ICoreWebView2, id: String, app: AppHandle) {
+    use windows_core::Interface;
+
+    let Some(url) = page_source(core) else { return };
+    if url.len() > 8192 || !tauri::Url::parse(&url).is_ok_and(|url| website(&url)) { return; }
+    let Ok(api) = core.cast::<ICoreWebView2_15>() else { return };
+    let view = core.clone();
+    let callback = GetFaviconCompletedHandler::create(Box::new(move |status, stream| {
+        status?;
+        let Some(stream) = stream else { return Ok(()) };
+        if page_source(&view).as_deref() != Some(url.as_str()) { return Ok(()); }
+        // One extra byte lets us reject an oversized icon without reading its remainder.
+        let mut png = Vec::with_capacity(4096);
+        let mut chunk = [0u8; 4096];
+        const MAX_ICON: usize = 16_000;
+        while png.len() <= MAX_ICON {
+            let limit = chunk.len().min(MAX_ICON + 1 - png.len());
+            let mut read = 0;
+            unsafe { stream.Read(chunk.as_mut_ptr().cast(), limit as u32, Some(&mut read)).ok()? };
+            if read == 0 { break; }
+            if read as usize > limit { return Ok(()); }
+            png.extend_from_slice(&chunk[..read as usize]);
+        }
+        if png.len() <= MAX_ICON && png.starts_with(b"\x89PNG\r\n\x1a\n") {
+            let _ = app.emit_to(SHELL, "orla-favicon", serde_json::json!({ "id": id, "url": url, "png": png }));
+        }
+        Ok(())
+    }));
+    let _ = unsafe { api.GetFavicon(COREWEBVIEW2_FAVICON_IMAGE_FORMAT_PNG, &callback) };
 }
 
 #[tauri::command]
@@ -141,6 +179,15 @@ fn register(core: &ICoreWebView2, app: AppHandle, id: String) -> windows_core::R
         eprintln!("Não foi possível registrar a captura do DevTools: {error}");
     }
     crate::find::register(core, &app, &id);
+    if let Ok(api) = core.cast::<ICoreWebView2_15>() {
+        let (app, id) = (app.clone(), id.clone());
+        let changed = FaviconChangedEventHandler::create(Box::new(move |sender, _| {
+            if let Some(core) = sender { read_favicon(&core, id.clone(), app.clone()); }
+            Ok(())
+        }));
+        let mut token = 0;
+        let _ = unsafe { api.add_FaviconChanged(&changed, &mut token) };
+    }
     let latest = Rc::new(RefCell::new((0u64, String::new())));
     let start = {
         let latest = latest.clone();
@@ -187,7 +234,10 @@ fn register(core: &ICoreWebView2, app: AppHandle, id: String) -> windows_core::R
             };
             let _ = app.emit_to(SHELL, "orla-location", Location { id: id.clone(), url, finished: true, failure });
             if failure.is_none() {
-                if let Some(core) = sender { read_metadata(&core, id.clone(), app.clone()); }
+                if let Some(core) = sender {
+                    read_metadata(&core, id.clone(), app.clone());
+                    read_favicon(&core, id.clone(), app.clone());
+                }
             }
             Ok(())
         }))
