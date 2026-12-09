@@ -25,11 +25,11 @@ export default function Home() {
     </header>
     <main id="conteudo">
       <section className="flight-shot flight-hero" id="inicio" data-flight-stop="0" aria-labelledby="hero-title">
+        <p className="flight-coordinate" aria-hidden="true">01 / THEIA PRIME F</p>
         <div className="flight-copy">
-          <p className="flight-label">Orla Browser <i/> Windows x64</p>
           <h1 id="hero-title" tabIndex={-1}>Less noise.<br/>More <em>room.</em></h1>
           <p>Give every project its own space. Orla keeps your tabs, sessions and references where you left them.</p>
-          <a className="flight-link" href="#recursos">Explore workspaces <ArrowDownRight size={19}/></a>
+          <a className="flight-link" href="#recursos">Explore Orla <ArrowDownRight size={19}/></a>
         </div>
       </section>
       <div className="flight-chapters" id="recursos">
@@ -56,6 +56,11 @@ export default function Home() {
         <p>Available as an experimental preview for Windows x64.</p>
         <a className="flight-link" href={preview}>{download?'Download preview':'View previews on GitHub'} <ArrowUpRight size={19}/></a>
         <a className="flight-link flight-replay" href="#inicio" data-flight-replay><CornerUpLeft size={16}/> Replay the opening</a>
+      </div>
+      <div className="flight-credits">
+        <a href="https://sketchfab.com/3d-models/theia-prime-f-the-black-hole-ebe9353f4766419e8b52ff0243e749a2">Theia Prime F: ADITYA 3D</a>
+        <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0, adapted</a>
+        <a href="https://www.nasa.gov/nasa-brand-center/images-and-media/">Earth and spacecraft imagery: NASA (no endorsement)</a>
       </div>
     </footer>
   </Flight>;

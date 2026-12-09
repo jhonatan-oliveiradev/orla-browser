@@ -53,3 +53,56 @@
 .flight[data-opening=true] .flight-hero .flight-link{visibility:hidden}
 .flight-scan-frame span{top:calc(14% + var(--scan-progress,.5)*72%);box-shadow:0 0 12px #a9c8b336}
 .flight[data-opening=true] .flight-header a{visibility:hidden}
+
+/* Orbital cut: the photography and 3D geography carry the scale, not UI chrome. */
+.flight-orbital{
+  --base:#04060b;--ink:#f7f7f3;--quiet:#c5cbd2;--accent:#f4b87c;
+  --edge:clamp(24px,5.1vw,88px);
+}
+.flight-orbital .flight-fallback{background:radial-gradient(ellipse at 72% 34%,#20212b 0,#0c111c 31%,var(--base) 69%)}
+.flight-orbital .flight-fallback svg{width:min(68vw,950px);right:0;top:-1%;max-height:82svh}
+.flight-orbital .flight-fallback div{background:#0c141f;box-shadow:0 -4px 29px #3475a477,0 -1px 1px #94bbdf77}
+.flight-orbital .flight-canvas{z-index:-1}
+/* A failed or skipped model should not leave an empty hero. */
+.flight-orbital[data-rendered=true][data-horizon=still][data-opening=false][data-flight-station="0"] .flight-fallback{visibility:visible}
+.flight-orbital .flight-hero{padding-bottom:clamp(64px,10.5svh,138px)}
+.flight-orbital .flight-hero .flight-copy{max-width:min(43rem,45vw)}
+.flight-orbital .flight-copy h1{font-size:clamp(3.6rem,7.2vw,8.6rem);margin:0 0 20px;letter-spacing:-.1em}
+.flight-orbital .flight-hero .flight-copy>p{max-width:34ch;text-shadow:0 1px 12px #000}
+.flight-orbital .flight-hero::before,.flight-orbital .flight-chapter::before{
+  content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;
+  background:linear-gradient(90deg,#04060b9e 0%,#04060b43 30%,transparent 54%),linear-gradient(0deg,#04060ba1,transparent 34%);
+}
+.flight-orbital[data-opening=true] .flight-hero::before{opacity:0}
+.flight-orbital .flight-coordinate{position:absolute;right:var(--edge);top:106px;bottom:auto;color:#e1e6efbc;font:500 .69rem/1.3 var(--code);letter-spacing:.15em}
+.flight-orbital[data-opening=true] .flight-coordinate{opacity:0}
+.flight-orbital .flight-scan{background:linear-gradient(0deg,#050912d6,transparent 24%),radial-gradient(ellipse,transparent 53%,#02030845 100%)}
+.flight-opening-log{
+  position:absolute;left:var(--edge);bottom:clamp(24px,5vh,50px);display:grid;gap:9px;font-family:var(--code);
+  color:#f4f6f5;text-shadow:0 2px 14px #000;
+}
+.flight-opening-log>span:first-child{letter-spacing:.17em;color:#f7be89;font-size:.67rem}
+.flight-opening-log strong{font-size:clamp(.89rem,1.4vw,1.05rem);font-weight:500}
+.flight-opening-ticks{display:flex;gap:4px;}
+.flight-opening-ticks i{height:2px;width:17px;background:#c7daf350}
+.flight-opening-ticks i[data-on=true]{background:#f4bc80}
+.flight-orbital .flight-skip{bottom:clamp(24px,5vh,50px);background:#111721e5}
+.flight-credits{
+  position:absolute;bottom:21px;left:var(--edge);right:var(--edge);display:flex;flex-wrap:wrap;gap:7px 19px;
+  font:400 .67rem/1.4 var(--code);color:#bcc8d2;
+}
+.flight-credits a:hover{text-decoration:underline}
+@media(max-width:720px){
+  .flight-orbital .flight-hero .flight-copy{max-width:100%}
+  .flight-orbital .flight-copy h1{font-size:clamp(3.2rem,13vw,5.2rem)}
+  .flight-orbital .flight-hero{padding-bottom:clamp(94px,15svh,141px)}
+  .flight-orbital .flight-hero::before,.flight-orbital .flight-chapter::before{background:linear-gradient(0deg,#04060bd4 0%,#04060b9a 18%,transparent 54%)}
+  .flight-orbital .flight-fallback svg{width:100vw;right:0;top:9%;max-height:55svh}
+  .flight-orbital .flight-coordinate{top:auto;bottom:27px;right:auto;left:var(--edge);font-size:.61rem}
+  .flight-orbital .flight-motion{bottom:17px}
+}
+@media(prefers-reduced-motion:reduce){
+  .flight-orbital .flight-hero::before{opacity:1}
+}
+
+.flight-orbital[data-opening=true] .flight-hero .flight-copy{visibility:hidden;transition:none}
