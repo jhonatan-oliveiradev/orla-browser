@@ -17,6 +17,7 @@ export function OrbitalJourney({preview,downloadable}:{preview:string;downloadab
   const root=useRef<HTMLDivElement>(null),canvas=useRef<HTMLCanvasElement>(null),hatch=useRef<HTMLImageElement>(null),heading=useRef<HTMLHeadingElement>(null);
   const modal=useRef<HTMLDialogElement>(null),track=useRef<HTMLDivElement>(null),scene=useRef<Scene|null>(null);
   const [enhanced,setEnhanced]=useState(false),[active,setActive]=useState(0),[opening,setOpening]=useState(false),[panel,setPanel]=useState<number|null>(null),[sound,setSound]=useState(false);
+  const focusAfterSkip=useRef(false);
   const audio=useRef<{context:AudioContext;gain:GainNode}|null>(null);
   useEffect(()=>{
     if(['#demo','#baixar','#perguntas'].includes(location.hash)){
@@ -50,7 +51,15 @@ export function OrbitalJourney({preview,downloadable}:{preview:string;downloadab
     const el=modal.current;if(!el)return;
     if(panel!==null&&!el.open)el.showModal();
   },[panel]);
-  const skip=()=>{scene.current?.skip();requestAnimationFrame(()=>heading.current?.focus({preventScroll:true}));};
+  const skip=()=>{focusAfterSkip.current=true;scene.current?.skip();};
+  useEffect(()=>{
+    if(!focusAfterSkip.current||opening||active!==0)return;
+    const frame=requestAnimationFrame(()=>{
+      heading.current?.focus({preventScroll:true});
+      focusAfterSkip.current=false;
+    });
+    return()=>cancelAnimationFrame(frame);
+  },[opening,active]);
   useEffect(()=>{
     if(!opening)return;
     const escape=(e:KeyboardEvent)=>{if(e.key==='Escape'){e.preventDefault();skip();}};
