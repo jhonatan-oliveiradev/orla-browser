@@ -34,3 +34,61 @@
 .journey-drawer{inset:0;width:100%;height:100%;max-width:none;max-height:none;border:none;background:#040812db;color:var(--j-fg);margin:0;backdrop-filter:blur(16px)}.journey-drawer:not([open]){display:none}.journey-panel{max-width:34rem;margin:auto;padding:22vh 18px 70px}.journey-panel h2{font:500 clamp(1.3rem,2.4vw,1.8rem)/1.1 var(--j-display);text-transform:uppercase;margin:14px 0 22px}.journey-panel a{display:block;margin-top:12px}.journey button.journey-close{position:fixed;right:var(--j-gutter);top:28px;padding:8px;border:1px solid var(--j-line)}
 html:has(.journey-drawer[open]){overflow:hidden}
 @media(max-width:700px){.journey-manifest,.journey[data-enhanced=true] .journey-rail,.journey-object{display:none}.journey[data-enhanced=true] .journey-coordinate{left:var(--j-gutter);top:23%}.journey[data-enhanced=true] .journey-explore{left:var(--j-gutter);top:auto;bottom:128px}.journey[data-enhanced=true] .journey-hero h1,.journey[data-enhanced=true] .journey-cta{bottom:19%}.journey-hud{font-size:10px}.journey-z{display:none}}
+
+/* Orbital field typography. Coordinates remain instrument labels; reading copy
+   uses the product sans. The overlay is independent of the camera and the path. */
+.journey{--j-display:"Barlow Condensed",system-ui,sans-serif;--j-reading:"Space Grotesk Variable",system-ui,sans-serif;--j-hud:"IBM Plex Mono",ui-monospace,monospace}
+.journey a.journey-logo{font-size:clamp(38px,4vw,58px);font-weight:600;letter-spacing:.08em;text-shadow:0 2px 20px #03050a}
+.journey-header p,.journey-manifest{font-family:var(--j-reading);font-size:clamp(12px,1vw,15px);letter-spacing:.02em}
+.journey-manifest b,.journey-hud,.journey-scroll,.journey-coordinate small,.journey-object{font-family:var(--j-hud)}
+.journey-hero h1,.journey-cta h2{font:600 clamp(60px,8.8vw,138px)/.83 var(--j-display);letter-spacing:-.025em}
+.journey-hero h1>span{padding-bottom:.075em;margin-bottom:-.075em}
+.journey-cta h2{font-size:clamp(52px,7.1vw,110px)}
+.journey-coordinate{font:600 clamp(32px,5vw,78px)/.9 var(--j-display);letter-spacing:-.005em}
+.journey-coordinate small{font-size:11px;line-height:1.7;letter-spacing:.16em;color:#d6deed;margin-bottom:9px}
+.journey[data-enhanced=true] .journey-coordinate{left:var(--j-gutter);top:22%;padding-top:9px;border-color:#e6ecf88a}
+.journey[data-enhanced=true] .journey-station::before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,#03050ace,transparent 55%),linear-gradient(0deg,#03050ac9,transparent 28%);z-index:-1}
+.journey[data-enhanced=true] .journey-hero::before,.journey[data-enhanced=true] .journey-end::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse 60% 55% at 0% 88%,#03050a 0%,#03050aa1 41%,transparent 100%)}
+.journey[data-opening=true] .journey-hero::before{opacity:var(--j-chrome,0)}
+.journey[data-enhanced=true] .journey-object{padding:3px 6px;background:#03050ab8;color:#ecf1fa}
+.journey-caption,.journey-panel>p,.journey-panel>a,.journey-cta>p,.journey a.journey-button,.journey button.journey-button,.journey button.journey-explore{font-family:var(--j-reading)}
+.journey-caption{font-size:clamp(15px,1.25vw,20px);letter-spacing:0;line-height:1.35;background:#050810e6;padding:9px 15px;text-wrap:pretty}
+.journey[data-enhanced=true] .journey-caption{max-width:min(90vw,42rem);bottom:72px}
+.journey button.journey-explore{font-size:13px;line-height:1.35;letter-spacing:.065em;padding:7px 10px;background:#050810e6}
+.journey a.journey-button,.journey button.journey-button{font-size:13px;letter-spacing:.06em;padding:9px 11px}
+.journey-panel h2{font:600 clamp(44px,8vw,76px)/.89 var(--j-display);letter-spacing:-.02em;margin:10px 0 18px}
+.journey-panel>p,.journey-panel>a{font-size:clamp(16px,1.4vw,19px);line-height:1.5;letter-spacing:0}
+.journey-panel>p:first-child{font:400 11px/1.6 var(--j-hud);letter-spacing:.14em;color:#d2ddef}
+.journey-panel>a{text-decoration:underline;text-underline-offset:.22em}
+@keyframes journey-type-in{from{opacity:0;transform:translateY(11px);clip-path:inset(0 0 14% 0)}to{opacity:1;transform:translateY(0);clip-path:inset(0)}}
+@media(prefers-reduced-motion:no-preference){
+  .journey[data-enhanced=true] .journey-station[data-copy-in] :is(.journey-coordinate,.journey-object,.journey-explore,.journey-caption),
+  .journey[data-enhanced=true] .journey-end[data-copy-in] .journey-cta>*,
+  .journey-drawer[open] .journey-panel>*{animation:journey-type-in .45s cubic-bezier(.16,.8,.25,1) backwards}
+  .journey[data-enhanced=true] .journey-station[data-copy-in] .journey-object,.journey-drawer[open] .journey-panel>h2{animation-delay:45ms}
+  .journey[data-enhanced=true] .journey-station[data-copy-in] .journey-explore,
+  .journey[data-enhanced=true] .journey-end[data-copy-in] .journey-cta>:not(h2),
+  .journey-drawer[open] .journey-panel>p:nth-of-type(2){animation-delay:82ms}
+  .journey[data-enhanced=true] .journey-station[data-copy-in] .journey-caption,.journey-drawer[open] .journey-panel>a{animation-delay:120ms}
+  .journey[data-enhanced=true] .journey-station[data-copy-in] .journey-caption{animation-name:journey-caption-in}
+  @keyframes journey-caption-in{from{opacity:0;transform:translate(-50%,9px)}to{opacity:1;transform:translate(-50%,0)}}
+}
+@media(max-width:700px){
+  .journey-hero h1,.journey-cta h2{font-size:clamp(54px,13.5vw,76px)}
+  .journey[data-enhanced=true] .journey-coordinate{top:24%;max-width:calc(100% - 2 * var(--j-gutter))}
+  .journey[data-enhanced=true] .journey-caption{bottom:66px}
+  .journey[data-enhanced=true] .journey-explore{bottom:148px}
+}
+@media(max-height:590px) and (orientation:landscape){
+  .journey-hero h1,.journey-cta h2{font-size:clamp(46px,12vh,75px)}
+  .journey[data-enhanced=true] .journey-hero h1,.journey[data-enhanced=true] .journey-cta{bottom:21%}
+  .journey[data-enhanced=true] .journey-caption{bottom:53px}
+  .journey[data-enhanced=true] .journey-explore{top:59%;bottom:auto}
+}
+@media(prefers-reduced-motion:no-preference){
+  .journey[data-opening=true] .journey-hero h1>span{--j-line-reveal:var(--j-title-1,0);clip-path:inset(0 0 calc((1 - var(--j-line-reveal)) * 40%) 0)}
+  .journey[data-opening=true] .journey-hero h1>span:nth-child(2){--j-line-reveal:var(--j-title-2,0)}
+  .journey[data-opening=true] .journey-hero h1>span:nth-child(3){--j-line-reveal:var(--j-title-3,0)}
+}
+
+.journey-arrow{font-family:var(--j-hud);font-variant-emoji:text}

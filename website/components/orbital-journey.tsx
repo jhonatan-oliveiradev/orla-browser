@@ -88,7 +88,7 @@ export function OrbitalJourney({preview,downloadable}:{preview:string;downloadab
     {opening&&<button type="button" className="journey-skip" onClick={skip}>Skip opening</button>}
     <header className="journey-header">
       <div><a className="journey-logo" href="#journey-hero" onClick={e=>{if(enhanced){e.preventDefault();reset();}}}>ORLA</a><p>// Orla Browser<br/>Experimental preview · Windows x64</p></div>
-      <div className="journey-manifest"><b>////// Manifesto</b><p>A Windows browser with a space for every project.</p><a href="/details#demo">Demo ↗</a> <a href="/details#baixar">Preview ↗</a></div>
+      <div className="journey-manifest"><b>////// Manifesto</b><p>A Windows browser with a space for every project.</p><a href="/details#demo">Demo <span className="journey-arrow" aria-hidden>↗</span></a> <a href="/details#baixar">Preview <span className="journey-arrow" aria-hidden>↗</span></a></div>
     </header>
     <div className="journey-rail" aria-hidden><i/></div>
     <main className="journey-track" ref={track}>
@@ -104,8 +104,8 @@ export function OrbitalJourney({preview,downloadable}:{preview:string;downloadab
       </section>)}
       <section className="journey-shot journey-end" data-journey-active={active===7} aria-hidden={enhanced&&active!==7} inert={enhanced&&active!==7}>
         <div className="journey-cta"><h2>Open your<br/><em>first</em> space.</h2>
-          <a className="journey-button" href={preview}>{downloadable?'Download preview':'View previews on GitHub'} ↗</a>
-          <a className="journey-button" href="/details#demo">Try the demo ↗</a><a className="journey-button" href="/details#perguntas">FAQ ↗</a>
+          <a className="journey-button" href={preview}>{downloadable?'Download preview':'View previews on GitHub'} <span className="journey-arrow" aria-hidden>↗</span></a>
+          <a className="journey-button" href="/details#demo">Try the demo <span className="journey-arrow" aria-hidden>↗</span></a><a className="journey-button" href="/details#perguntas">FAQ <span className="journey-arrow" aria-hidden>↗</span></a>
           {enhanced&&<button className="journey-button" onClick={replay}>Replay opening ↺</button>}
           <p>Experimental preview for Windows x64.</p>
           <details className="journey-credits"><summary>Image and model credits</summary><p><a href="https://sketchfab.com/3d-models/theia-prime-f-the-black-hole-ebe9353f4766419e8b52ff0243e749a2">Theia Prime F / ADITYA 3D</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0, adapted</a></p><p>Webb imagery: NASA, ESA, CSA, STScI. M74: NASA, ESA and the Hubble Heritage Team (STScI/AURA). Adapted for the scene.</p></details>
@@ -116,7 +116,7 @@ export function OrbitalJourney({preview,downloadable}:{preview:string;downloadab
     <dialog className="journey-drawer" ref={modal} onClose={()=>setPanel(null)} onClick={e=>{if(e.target===modal.current)modal.current.close();}} aria-labelledby="journey-panel-title">
       <form method="dialog"><button className="journey-close" autoFocus>Close ×</button></form>
       {panel!==null&&<div className="journey-panel"><p>///// Field notes</p><h2 id="journey-panel-title">{stations[panel][0]}</h2>
-        <p>{stations[panel][1]}</p><a href="/details#demo">[interactive demo] ↗</a><a href="/details#baixar">[Windows preview] ↗</a></div>}
+        <p>{stations[panel][1]}</p><a href="/details#demo">[interactive demo] <span className="journey-arrow" aria-hidden>↗</span></a><a href="/details#baixar">[Windows preview] <span className="journey-arrow" aria-hidden>↗</span></a></div>}
     </dialog>
   </div>;
 }

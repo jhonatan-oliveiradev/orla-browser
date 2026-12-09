@@ -221,6 +221,7 @@ export function mountJourney(root:HTMLDivElement,canvas:HTMLCanvasElement,track:
     for(let i=0;i<shots.length;i++){
       const alpha=1-ss(sizes[i]*.49,sizes[i],Math.abs(p-stops[i]));
       shots[i].style.opacity=String(alpha);shots[i].style.visibility=alpha>.002?'visible':'hidden';
+      shots[i].toggleAttribute("data-copy-in",alpha>.32);
       if(alpha>best){best=alpha;current=i;}
     }
     if(current!==active){active=current;hooks.stage(current<0?stops.reduce<number>((best,i,j)=>Math.abs(p-i)<Math.abs(p-stops[best])?j:best,0):current);}
