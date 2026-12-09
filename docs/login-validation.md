@@ -10,10 +10,13 @@ vault, autofill, or any import from Vivaldi.
   the installer signature, or general resistance to credential theft.
 - Do not run the smoke workflow against a user's WebView2 profile. Run it
   in the disposable Windows CI account and never substitute real credentials.
-- Same-window HTTP(S) navigation is supported. Windows can route an eligible
-  user-initiated new-window request to a separate tab, but it does not
-  preserve an OAuth popup's opener relationship. Provider-specific sign-in
-  remains unverified. Do not loosen native permissions to make it pass.
+- On Windows, a user-initiated request can open a native popup in the
+  same WebView2 environment. The window title shows the origin, and the site
+  has no Orla command bridge. Only one popup per opener and four total are
+  allowed; automatic and nested requests are blocked. The popup cannot request
+  additional permissions or start downloads. The smoke test checks child-to-opener
+  messaging and suppression of a timer-opened window. Provider-specific sign-in
+  remains unverified.
 - Release review must cover permissions between site views and the local
   shell, session and profile handling, sensitive data in logs or diagnostics,
   and signed installer/update distribution. Review compatibility with a

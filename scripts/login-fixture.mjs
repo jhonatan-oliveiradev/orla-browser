@@ -7,6 +7,7 @@ const settings = 'Path=' + prefix + '; HttpOnly; SameSite=Strict';
 export function createLoginFixture() {
   let challenge;
   let session;
+  let automaticOpened = false;
   const cookies = (req) => new Map((req.headers.cookie || '').split('; ').map((pair) => pair.split('=')));
   function page(res, status, title, content = '') {
     res.writeHead(status, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
@@ -29,6 +30,43 @@ export function createLoginFixture() {
       form = new URLSearchParams(data);
     }
 
+    if (route === '/popup' && req.method === 'GET') {
+      return page(res, 200, 'Pop-up de teste', `<button id="popup-test-open">Continuar em nova janela</button>
+<script>
+window.addEventListener('message', (event) => {
+  if (event.origin === location.origin && event.data === 'orla-popup-roundtrip') {
+    document.documentElement.dataset.popupRoundTripComplete = 'yes';
+  }
+});
+document.getElementById('popup-test-open').onclick = () => {
+  const popup = window.open('about:blank', 'orla-popup', 'popup,width=640,height=700');
+  if (popup) popup.location.href = new URL('./popup-child', location.href).href;
+};
+setTimeout(() => {
+  window.open('./popup-automatic', '_blank');
+  setTimeout(async () => {
+    document.documentElement.dataset.automaticPopupComplete =
+      await (await fetch('./popup-status')).text();
+  }, 700);
+}, 0);
+</script>`);
+    }
+    if (route === '/popup-automatic' && req.method === 'GET') {
+      automaticOpened = true;
+      return page(res, 200, 'Pop-up automático indevido');
+    }
+    if (route === '/popup-status' && req.method === 'GET') {
+      res.writeHead(200, { 'Content-Type': 'text/plain', 'Cache-Control': 'no-store' });
+      return res.end(automaticOpened ? 'allowed' : 'blocked');
+    }
+    if (route === '/popup-child' && req.method === 'GET') {
+      return page(res, 200, 'Confirmação em nova janela', `<script>
+if (window.opener) {
+  window.opener.postMessage('orla-popup-roundtrip', location.origin);
+  window.close();
+}
+</script>`);
+    }
     if (route === '' && req.method === 'GET') {
       return page(res, 200, 'Entrada de teste', '<form method="post" action="' + prefix + '/password"><label>Senha de teste <input name="password" type="password" required></label><button>Continuar</button></form>');
     }

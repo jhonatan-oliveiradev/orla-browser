@@ -96,6 +96,18 @@
     click('#devtools-close');
   }
 
+  async function exercisePopups() {
+    await navigateLogin('/orla-test-login/popup', 'Pop-up de teste');
+    await until('Uma página abriu um pop-up sem gesto de usuário.', async () => (
+      await evaluatePage('document.documentElement.dataset.automaticPopupComplete')
+    ).text === 'blocked');
+    await window.__TAURI__.core.invoke('devtools_action', { id: activeTabId(), action: 'smoke-click-popup' });
+    await until('A janela de teste não conseguiu responder à aba de origem.', async () => (
+      await evaluatePage('document.documentElement.dataset.popupRoundTripComplete')
+    ).text === 'yes');
+    click('#devtools-close');
+  }
+
   async function verifyLoginAfterRestart() {
     await navigateLogin('/orla-test-login/session', 'Sessão de teste ativa');
     await until('O navegador expôs o cookie HttpOnly ao JavaScript.', async () => (
@@ -483,9 +495,11 @@
       // Run the login fixture in a separate tab so existing restored tabs stay intact.
       click('#new-tab');
       await until('A aba de login não abriu.', () => get('#address').value === '');
+      const testTabId = activeTabId();
       await exerciseLogin();
+      await exercisePopups();
       shortcut('w', true);
-      await until('A aba de login não fechou.', () => !contains('#tab-list', 'Sessão de teste ativa'));
+      await until('A aba de login não fechou.', () => !get('#tab-list [data-tab-id="' + testTabId + '"]'));
       [...get('#tab-list').querySelectorAll('button')].find((button) => button.innerText.includes('Teste local Orla')).click();
       await until('O par não voltou após fechar a aba de login.', restoredPair);
     }

@@ -1592,15 +1592,6 @@ if (tauri) {
       tab.thumbnail = 'data:image/jpeg;base64,' + data;
       if (!tabPreview.hidden && Number(previewTarget?.dataset.tabId) === payload.id) renderTabPreview();
     });
-    await tauri.event.listen('orla-new-tab', ({ payload }) => schedule(() => {
-      const url = websiteAddress(payload.url);
-      const source = tabs.get(Number(payload.id.slice(4)));
-      if (!url || !source) return;
-      const workspace = workspaces.get(source.workspaceId);
-      if (workspace === activeWorkspace) return openTab(url);
-      createTab(url, false, workspace);
-      saveSession();
-    }));
     await tauri.event.listen('orla-pomodoro-complete', ({ payload }) => pomodoro.completed(payload));
     await tauri.event.listen('orla-download', ({ payload }) => downloads.update(payload));
     await tauri.event.listen('orla-download-error', ({ payload }) => downloads.reportError(payload));

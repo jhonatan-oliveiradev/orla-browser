@@ -36,3 +36,18 @@ test('loopback login requires both test steps and invalidates the session on log
   assert.equal((await request('/logout', { cookie: session, body: {} })).status, 303);
   assert.equal((await request('/session', { cookie: session })).status, 401);
 });
+
+test('popup smoke has distinct manual and unsolicited endpoints', async (t) => {
+  const login = createLoginFixture();
+  const server = createServer((req, res) => void login(req, res));
+  await once(server.listen(0, '127.0.0.1'), 'listening');
+  t.after(() => server.close());
+  const base = 'http://127.0.0.1:' + server.address().port + '/orla-test-login';
+  const check = async (route) => (await fetch(base + route)).text();
+  assert.equal(await check('/popup-status'), 'blocked');
+  assert.match(await check('/popup'), /id="popup-test-open"/);
+  assert.match(await check('/popup-child'), /window\.opener\.postMessage\('orla-popup-roundtrip', location\.origin\)/);
+  assert.equal(await check('/popup-status'), 'blocked');
+  await check('/popup-automatic');
+  assert.equal(await check('/popup-status'), 'allowed');
+});

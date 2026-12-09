@@ -7,7 +7,7 @@ use webview2_com::{
     CallDevToolsProtocolMethodCompletedHandler, ExecuteScriptCompletedHandler,
     DownloadStartingEventHandler, FaviconChangedEventHandler, GetFaviconCompletedHandler,
     NavigationCompletedEventHandler, NavigationStartingEventHandler,
-    NewWindowRequestedEventHandler, StateChangedEventHandler,
+    StateChangedEventHandler,
 };
 
 use crate::{as_message, ui_only, website, tab_label, CommandResult, SHELL};
@@ -242,25 +242,7 @@ fn register(core: &ICoreWebView2, app: AppHandle, id: String) -> windows_core::R
             Ok(())
         }))
     };
-    let new_tab = {
-        let app = app.clone();
-        NewWindowRequestedEventHandler::create(Box::new(move |_, args| {
-            let Some(args) = args else { return Ok(()) };
-            let mut initiated = Default::default();
-            unsafe {
-                args.SetHandled(true)?;
-                args.IsUserInitiated(&mut initiated)?;
-            }
-            if !initiated.as_bool() { return Ok(()); }
-            let mut raw = Default::default();
-            unsafe { args.Uri(&mut raw)? };
-            let url = take_pwstr(raw);
-            if tauri::Url::parse(&url).is_ok_and(|url| website(&url)) {
-                let _ = app.emit_to(SHELL, "orla-new-tab", serde_json::json!({ "id": id, "url": url }));
-            }
-            Ok(())
-        }))
-    };
+    crate::popups::register(core, &app, &id)?;
     let downloads = DownloadStartingEventHandler::create(Box::new(move |_, args| {
         let Some(args) = args else { return Ok(()) };
         let operation = unsafe { args.DownloadOperation()? };
@@ -294,7 +276,6 @@ fn register(core: &ICoreWebView2, app: AppHandle, id: String) -> windows_core::R
     unsafe {
         core.add_NavigationStarting(&start, &mut token)?;
         core.add_NavigationCompleted(&end, &mut token)?;
-        core.add_NewWindowRequested(&new_tab, &mut token)?;
         core.cast::<ICoreWebView2_4>()?.add_DownloadStarting(&downloads, &mut token)?;
     }
     Ok(())

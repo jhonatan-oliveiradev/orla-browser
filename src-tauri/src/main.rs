@@ -22,14 +22,19 @@ mod find;
 mod shortcuts;
 #[cfg(windows)]
 mod site_events;
+#[cfg(windows)]
+mod popups;
 mod search;
 mod pomodoro;
 
 use serde::Serialize;
 use tauri::{
-    webview::{NewWindowResponse, WebviewBuilder},
+    webview::WebviewBuilder,
     AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, Rect, Url, Webview, WebviewUrl,
 };
+
+#[cfg(not(windows))]
+use tauri::webview::NewWindowResponse;
 
 const SHELL: &str = "orla";
 const TOOLBAR: f64 = 53.0;
@@ -120,7 +125,6 @@ async fn navigate_tab(
     let builder = WebviewBuilder::new(label, WebviewUrl::External(Url::parse("about:blank").unwrap()))
         .zoom_hotkeys_enabled(false)
         .on_navigation(website)
-        .on_new_window(|_, _| NewWindowResponse::Deny)
         .on_document_title_changed(|view, title| {
             if let Ok(url) = view.url() {
                 let _ = view.app_handle().emit_to(
@@ -134,6 +138,8 @@ async fn navigate_tab(
                 );
             }
         });
+    #[cfg(not(windows))]
+    let builder = builder.on_new_window(|_, _| NewWindowResponse::Deny);
     #[cfg(windows)]
     let builder = extensions::site_profile(builder, &app)?;
     let view = window.add_child(builder, bounds.position, bounds.size).map_err(as_message)?;
@@ -210,7 +216,11 @@ async fn tab_action(caller: Webview, app: AppHandle, id: u32, action: String) ->
         "back" => view.eval("history.back()"),
         "forward" => view.eval("history.forward()"),
         "reload" => view.eval("location.reload()"),
-        "close" => view.close(),
+        "close" => {
+            #[cfg(windows)]
+            popups::close_for(&app, tab_label(id))?;
+            view.close()
+        },
         _ => return Err("Ação de aba inválida.".into()),
     }
     .map_err(as_message)
