@@ -1,3 +1,6 @@
+import { COLOR_FORMATS, formatColor } from './color-formats.js';
+export { rgbHex } from './color-formats.js';
+
 const DIRECTIONS = new Map([
   ['ArrowLeft', [-1, 0]], ['ArrowRight', [1, 0]],
   ['ArrowUp', [0, -1]], ['ArrowDown', [0, 1]],
@@ -26,14 +29,10 @@ export function offsetPixel(point, key, shift, width, height) {
   };
 }
 
-export function rgbHex([red, green, blue]) {
-  return '#' + [red, green, blue].map(channel => channel.toString(16).padStart(2, '0')).join('').toUpperCase();
-}
-
-export function initPageColor({ image, canvas, swatch, value, copy, status }) {
+export function initPageColor({ image, canvas, swatch, value, format, copy, status }) {
   let context = null;
   let point = null;
-  let color = '';
+  let channels = null;
   let generation = 0;
   let queuedPoint = null;
   let pointerFrame = 0;
@@ -49,7 +48,7 @@ export function initPageColor({ image, canvas, swatch, value, copy, status }) {
     generation++;
     discardPointerFrame();
     point = null;
-    color = '';
+    channels = null;
     locked = false;
     context = null;
     canvas.width = canvas.height = 1;
@@ -59,29 +58,47 @@ export function initPageColor({ image, canvas, swatch, value, copy, status }) {
     copy.disabled = true;
   }
 
+  function selectedFormat() {
+    return Object.hasOwn(COLOR_FORMATS, format.value) ? format.value : 'hex';
+  }
+
+  function paintValue() {
+    const key = selectedFormat();
+    const label = COLOR_FORMATS[key];
+    value.setAttribute('aria-label', 'Cor em ' + label);
+    copy.textContent = 'Copiar ' + label;
+    value.textContent = channels ? formatColor(channels, key) : '—';
+    return value.textContent;
+  }
+
+  format.addEventListener('change', () => {
+    const text = paintValue();
+    if (channels) status.textContent = 'Cor: ' + text + '.';
+  });
+
   function sample(next, announce = false) {
     if (!context || !next) return;
     if (point?.x !== next.x || point?.y !== next.y) {
-      color = rgbHex(context.getImageData(next.x, next.y, 1, 1).data);
+      channels = context.getImageData(next.x, next.y, 1, 1).data;
       point = next;
-      value.textContent = color;
-      swatch.style.backgroundColor = color;
+      paintValue();
+      swatch.style.backgroundColor = formatColor(channels, 'hex');
       copy.disabled = false;
     }
-    if (announce) status.textContent = `Cor ${color}, pixel ${next.x + 1}, ${next.y + 1}.`;
+    if (announce) status.textContent = `Cor ${value.textContent}, pixel ${next.x + 1}, ${next.y + 1}.`;
   }
 
   async function copyColor() {
-    if (!color) return;
+    if (!channels) return;
     const current = generation;
-    const hex = color;
+    const css = formatColor(channels, selectedFormat());
     try {
-      await navigator.clipboard.writeText(hex);
-      if (generation === current) status.textContent = `Copiado: ${hex}.`;
+      await navigator.clipboard.writeText(css);
+      if (generation === current) status.textContent = `Copiado: ${css}.`;
     } catch {
       if (generation !== current) return;
       const selection = value.ownerDocument.getSelection?.();
-      if (selection && color === hex) {
+      if (selection && value.textContent === css) {
         const range = value.ownerDocument.createRange();
         range.selectNodeContents(value);
         selection.removeAllRanges();
@@ -147,5 +164,6 @@ export function initPageColor({ image, canvas, swatch, value, copy, status }) {
   });
   copy.addEventListener('click', () => void copyColor());
   clear();
+  paintValue();
   return { show, clear };
 }

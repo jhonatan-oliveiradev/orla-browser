@@ -88,6 +88,12 @@
     await open('color', 'O conta-gotas não abriu.');
     await until('O conta-gotas não leu a cor da página.', () => get('#capture-color-value').textContent === '#3B6C9A');
     if (get('#capture-color-copy').disabled) throw new Error('O código HEX não ficou disponível para cópia.');
+    const formats = get('#capture-color-format');
+    for (const [format, pattern] of [['rgb', /^rgb\(59 108 154\)$/], ['hsl', /^hsl\(/], ['oklch', /^oklch\(/], ['hex', /^#3B6C9A$/]]) {
+      formats.value = format;
+      formats.dispatchEvent(new Event('change', { bubbles: true }));
+      if (!pattern.test(get('#capture-color-value').textContent)) throw new Error('O conta-gotas não converteu a cor para ' + format);
+    }
     dialog.close();
   }
 

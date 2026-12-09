@@ -534,9 +534,17 @@
     </div>
     <div id="capture-color-controls" class="capture-color-controls" hidden>
       <span id="capture-color-swatch" aria-hidden="true"></span>
+      <label class="capture-format-label">Formato
+        <select id="capture-color-format">
+          <option value="hex">HEX</option>
+          <option value="rgb">RGB</option>
+          <option value="hsl">HSL</option>
+          <option value="oklch">OKLCH</option>
+        </select>
+      </label>
       <output id="capture-color-value" aria-label="Cor em HEX">—</output>
       <button id="capture-color-copy" type="button" class="primary" disabled>Copiar HEX</button>
-      <p id="capture-color-help">Clique para selecionar um pixel ou use as setas. Pressione Enter para copiar.</p>
+      <p id="capture-color-help">Clique para selecionar um pixel ou use as setas. Escolha o formato. Com foco na imagem, Enter copia o valor.</p>
       <p id="capture-color-status" role="status"></p>
     </div>
     <footer class="capture-footer">

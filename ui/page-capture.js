@@ -18,6 +18,7 @@ export function initPageCapture({ invoke, align, open, layout }) {
     canvas,
     swatch: byId('capture-color-swatch'),
     value: byId('capture-color-value'),
+    format: byId('capture-color-format'),
     copy: byId('capture-color-copy'),
     status: byId('capture-color-status'),
   });
