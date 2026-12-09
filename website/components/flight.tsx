@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
-const status = ['Surveying geometry', 'Reading surface', 'Calibrating light'];
+const status = ['Surveying geometry', 'Reading surface', 'Opening the horizon'];
 
 export function Flight({children}: {children: ReactNode}) {
   const root = useRef<HTMLDivElement>(null);
@@ -51,8 +51,20 @@ export function Flight({children}: {children: ReactNode}) {
   },[]);
   return <div className="flight" ref={root} data-rendered={ready} data-opening={opening}>
     <div className="flight-fallback" aria-hidden="true"><div/><svg viewBox="0 0 220 220">
-      <circle cx="110" cy="110" r="77"/><circle cx="110" cy="110" r="91" strokeDasharray="1 5"/>
-      <path d="M141 62a57 57 0 1 0 0 96M131 82a34 34 0 1 0 0 56M151 110h30"/>
+      <defs>
+        <radialGradient id="orla-static-accretion">
+          <stop offset=".34" stopColor="#05080c"/><stop offset=".44" stopColor="#ec9e58"/><stop offset=".54" stopColor="#9a4620"/><stop offset="1" stopColor="#381d14" stopOpacity="0"/>
+        </radialGradient>
+        <linearGradient id="orla-static-photons">
+          <stop stopColor="#632514"/><stop offset=".48" stopColor="#f0ab65"/><stop offset=".8" stopColor="#fff2d4"/><stop offset="1" stopColor="#8c3e23"/>
+        </linearGradient>
+      </defs>
+      <g transform="rotate(-13 110 110)" stroke="none">
+        <ellipse cx="110" cy="112" rx="108" ry="30" fill="url(#orla-static-accretion)"/>
+        <circle cx="110" cy="108" r="49" fill="#030507"/>
+        <path d="M60 108a50 50 0 0 1 100 0" fill="none" stroke="url(#orla-static-photons)" strokeWidth="2"/>
+        <path d="M20 113Q108 159 200 113Q117 140 20 113Z" fill="url(#orla-static-photons)"/>
+      </g>
     </svg></div>
     <canvas ref={canvas} className="flight-canvas" aria-hidden="true"/>
     {children}
