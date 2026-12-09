@@ -119,7 +119,7 @@ F.forEach((f,i)=>{
   host.appendChild(s);
 });
 const end=document.createElement('section');end.className='s';end.dataset.c='1';end.dataset.w='.14';
-end.innerHTML=`<div class="cta"><h2>Abra seu<br><span>primeiro</span> espaço.</h2><a class="btn u" href="https://github.com/jhonatan-oliveiradev/orla-browser/actions/workflows/windows-installer.yml" target="_blank" rel="noopener">Ver prévias no GitHub</a><a class="btn u" data-site="#perguntas">Perguntas frequentes</a><p class="u" style="margin-top:26px;color:var(--dim)">As prévias são experimentais. O lançamento oficial ainda não está disponível.</p><p id="credits">Órbita: <a href="https://science.nasa.gov/3d-resources/international-space-station-iss-a/">NASA Ames Research Center</a> (ISS A) e <a href="https://science.nasa.gov/3d-resources/international-space-station-iss-d-igoal/">NASA/JSC/IGOAL</a> (ISS D, adaptado). Sem endosso da NASA. Horizonte: visual procedural experimental, não é o modelo Theia Prime F.</p></div>`;
+end.innerHTML=`<div class="cta"><h2>Abra seu<br><span>primeiro</span> espaço.</h2><a class="btn u" href="https://github.com/jhonatan-oliveiradev/orla-browser/actions/workflows/windows-installer.yml" target="_blank" rel="noopener">Ver prévias no GitHub</a><a class="btn u" data-site="#perguntas">Perguntas frequentes</a><p class="u" style="margin-top:26px;color:var(--dim)">As prévias são experimentais. O lançamento oficial ainda não está disponível.</p><p id="credits">Órbita: <a href="https://science.nasa.gov/3d-resources/international-space-station-iss-a/">NASA Ames Research Center</a> (ISS A) e <a href="https://science.nasa.gov/3d-resources/international-space-station-iss-d-igoal/">NASA/JSC/IGOAL</a> (ISS D, adaptado). Sem endosso da NASA. Horizonte: <a href="https://sketchfab.com/3d-models/theia-prime-f-the-black-hole-ebe9353f4766419e8b52ff0243e749a2">Theia Prime F – The Black Hole</a>, de <a href="https://sketchfab.com/aditya299792">ADITYA 3D</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Modelo otimizado e adaptado para o Orla.</p></div>`;
 host.appendChild(end);
 document.querySelectorAll('[data-site]').forEach(a=>{a.href=SITE+a.dataset.site;a.target='_blank';a.rel='noopener'});
 const secs=[...document.querySelectorAll('.s')],centers=[0,...F.map((_,i)=>.14+i*.12),1];
@@ -214,8 +214,7 @@ og.position.copy(PC);S.add(og);
 const sun=new THREE.DirectionalLight(0xffe0c0,2);sun.position.set(-5,5,6);S.add(sun);
 S.add(new THREE.HemisphereLight(0xb2c9f2,0x25213b,1.3));
 
-/* Original, non-simulation fallback while the licensed Theia file is unavailable.
-   The darker inner shadow occludes the rear stream; the foreground stream crosses it. */
+/* Lightweight procedural fallback for constrained devices and unavailable assets. */
 const BH={time:{value:0},fade:{value:1}};
 const horizon=new THREE.Mesh(new THREE.PlaneGeometry(36,36),new THREE.ShaderMaterial({
   uniforms:BH,transparent:true,depthWrite:false,
@@ -279,6 +278,46 @@ function prepareLoader(){
   });
   return loaderPromise;
 }
+/* Theia Prime F: author-supplied scene, with its original DiskRotation clip. */
+const theiaFade={value:0},theiaPivot=new THREE.Group();
+let theia=null,theiaMixer=null,theiaBlend=0,previousFrame=0;
+theiaPivot.position.set(5.6,-.9,0);
+theiaPivot.rotation.set(.09,.0,-.20);
+S.add(theiaPivot);
+const forceProcedural=new URLSearchParams(location.search).get('horizon')==='procedural';
+const saveData=navigator.connection?.saveData||matchMedia('(prefers-reduced-data: reduce)').matches;
+if(!forceProcedural&&!saveData){
+  document.body.dataset.horizon='loading';
+  prepareLoader().then(loader=>loader.loadAsync('./orla-cinema/theia-prime-f.glb')).then(({scene,animations})=>{
+    const bounds=new THREE.Box3().setFromObject(scene),size=bounds.getSize(new THREE.Vector3());
+    const scale=29/Math.max(size.x,size.y,size.z);
+    const clip=animations.find(animation=>animation.name==='DiskRotation');
+    if(!Number.isFinite(scale)||scale<=0||!clip)throw Error('Theia model is missing geometry or animation');
+    scene.position.copy(bounds.getCenter(new THREE.Vector3()).multiplyScalar(-scale));
+    scene.scale.setScalar(scale);
+    const materials=new Set();
+    scene.traverse(object=>{
+      for(const mat of [].concat(object.material??[]))materials.add(mat);
+    });
+    for(const mat of materials){
+      const gain=mat.name==='PhotonRing'?.43:.88;
+      if(mat.emissiveIntensity!==undefined)mat.emissiveIntensity*=gain;
+      mat.onBeforeCompile=shader=>{
+        shader.uniforms.uTheiaFade=theiaFade;
+        shader.fragmentShader='uniform float uTheiaFade;\n'+shader.fragmentShader.replace('#include <dithering_fragment>',`
+          if(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>=uTheiaFade)discard;
+          #include <dithering_fragment>
+        `);
+      };
+    }
+    theiaMixer=new THREE.AnimationMixer(scene);
+    theiaMixer.clipAction(clip).play();
+    theia=scene;
+    theiaPivot.visible=false;
+    theiaPivot.add(scene);
+    document.body.dataset.horizon='theia';
+  }).catch(()=>{document.body.dataset.horizon='procedural';});
+}else{document.body.dataset.horizon='procedural';}
 function releaseTier(model){
   const dispose=new Set();
   model.traverse(o=>{
@@ -334,7 +373,7 @@ $('#snd').onclick=()=>{
     [55,82.4,110.3,164.9].forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),l=ac.createOscillator(),lg=ac.createGain();o.type=i%2?'triangle':'sine';o.frequency.value=f;g.gain.value=.22/(i+1);l.frequency.value=.04+i*.03;lg.gain.value=.1/(i+1);l.connect(lg).connect(g.gain);o.connect(g).connect(lp);o.start();l.start()})}
   on=!on;ac.resume();mg.gain.linearRampToValueAtTime(on?.5:0,ac.currentTime+1.2);$('#st').textContent='Som: '+(on?'ligado':'desligado');$('#sw').style.opacity=on?1:.2};
 
-function size(){const w=innerWidth,h=innerHeight,pr=R.getPixelRatio();R.setSize(w,h);rt.setSize(w*pr,h*pr);PU.r.value.set(w*pr,h*pr);C.aspect=w/h;C.fov=C.aspect<1?72:55;C.updateProjectionMatrix()}
+function size(){const w=innerWidth,h=innerHeight,pr=R.getPixelRatio();R.setSize(w,h);rt.setSize(w*pr,h*pr);PU.r.value.set(w*pr,h*pr);C.aspect=w/h;C.fov=C.aspect<1?72:55;C.updateProjectionMatrix();theiaPivot.position.x=C.aspect<1?-2.1:5.6;theiaPivot.scale.setScalar(C.aspect<1?.84:1)}
 addEventListener('resize',size);size();
 
 const ss=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x)},tgt=new THREE.Vector3();
@@ -350,7 +389,16 @@ function frame(now){
   C.position.x+=mx*1.8;C.position.y-=my*1.1;C.position.z+=(1-ss(0,1,intro))*24;C.lookAt(tgt);
   if(p>.025&&p<.23)loadIss();
   if(p>.085&&p<.23&&allowNear())loadIss(true);
-  BH.time.value=t;BH.fade.value=1-ss(.045,.14,sp);horizon.visible=BH.fade.value>.01;horizon.quaternion.copy(C.quaternion);
+  const dt=previousFrame?Math.min((now-previousFrame)/1000,.05):0;
+  previousFrame=now;
+  const horizonAmount=1-ss(.038,.13,sp);
+  if(theia){
+    theiaBlend=Math.min(1,theiaBlend+dt*2.4);
+    theiaFade.value=horizonAmount*ss(0,1,theiaBlend);
+    theiaPivot.visible=theiaFade.value>.008;
+    if(theiaPivot.visible)theiaMixer.update(dt);
+  }
+  BH.time.value=t;BH.fade.value=horizonAmount*(1-ss(0,1,theiaBlend));horizon.visible=BH.fade.value>.01;horizon.quaternion.copy(C.quaternion);
   planet.visible=atmo.visible=og.visible=sp>.065;
   U.uT.value=PU.T.value=t;PU.v.value=vel;planet.rotation.y=t*.02;og.rotation.y=t*.01;sky.rotation.y=mx*.03;sky.rotation.x=my*.02;
   crystals.forEach((c,i)=>{c.visible=sp>.075&&Math.abs(sp-(.14+i*.12))<.16&&(sp>.20||i===0);const d=c.userData;if(i===0&&iss){c.rotation.y=.055*Math.sin(t*.32);c.rotation.x=0;}else{c.rotation.y=t*.12+i;c.rotation.x=Math.sin(t*.3+i)*.12;}d.core.rotation.y=-t*.5;d.core.rotation.x=t*.3;d.fr.rotation.y=t*.08;c.position.y+=Math.sin(t+i)*.0008});
