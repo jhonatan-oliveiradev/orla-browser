@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Orla Browser — Abra espaço para suas ideias</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="description" content="Experimento visual do Orla Browser: um horizonte gravitacional e uma passagem pela Estação Espacial Internacional.">
+<link href="./orla-cinema/fonts/fonts.css" rel="stylesheet">
+<style>
+:root{--bg:#03050a;--fg:#e6ecf8;--dim:#7c869b;--line:rgba(230,236,248,.22);--hot:#ffb36b;color-scheme:dark;
+--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;--disp:"Unbounded","IBM Plex Mono",system-ui,sans-serif}
+*{box-sizing:border-box;margin:0}
+html{background:var(--bg)}
+body{height:900vh;background:var(--bg);color:var(--fg);font:400 12px/1.6 var(--mono);letter-spacing:.04em;-webkit-font-smoothing:antialiased}
+body:not(.go),body.pn{overflow:hidden}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+a,button{color:inherit;text-decoration:none;font:inherit;letter-spacing:inherit;background:none;border:0}
+.u{text-transform:uppercase;letter-spacing:.12em}
+.pad{padding:0 clamp(18px,3vw,44px)}
+.top{position:fixed;z-index:5;left:0;right:0;top:calc(22px + env(safe-area-inset-top,0px));display:flex;justify-content:space-between;pointer-events:none}
+.top>*{pointer-events:auto}
+.logo{font:700 clamp(26px,3vw,40px)/1 var(--disp);letter-spacing:-.03em;text-shadow:0 0 22px rgba(160,190,255,.55)}
+.sub{margin-top:14px;color:var(--fg);opacity:.85;font-size:11px;line-height:1.5}
+.mf{text-align:right;max-width:19rem;font-size:11px;line-height:1.5}
+.mf b{display:block;font-weight:500;color:var(--dim);margin-bottom:8px}
+.mf a{display:inline-block;margin-top:10px;border-bottom:1px solid var(--line)}
+.bot{position:fixed;z-index:5;left:0;right:0;bottom:calc(22px + env(safe-area-inset-bottom,0px));display:flex;justify-content:space-between;align-items:flex-end;color:var(--dim);pointer-events:none}
+.bot>*{pointer-events:auto}
+#snd{display:flex;gap:10px;align-items:center;color:var(--fg)}
+#snd svg{width:16px;height:16px;stroke:currentColor;fill:none}
+.s{position:fixed;inset:0;z-index:4;visibility:hidden;pointer-events:none;will-change:opacity}
+.s.on *{pointer-events:auto}
+h1{position:absolute;left:clamp(18px,3vw,44px);bottom:16vh;font:500 clamp(1.5rem,4.1vw,4rem)/1.05 var(--disp);letter-spacing:-.04em;text-transform:uppercase;max-width:15em}
+h1 span{color:var(--hot)}
+.lab{position:absolute;color:var(--fg);font-size:11px;line-height:1.5;text-shadow:0 0 12px rgba(0,0,0,.6)}
+.tl{left:max(18px,calc(50% - 22vw));top:calc(50% - 30vh)}
+.tl::before{content:"";position:absolute;left:0;right:-1.2em;top:-6px;height:1px;background:var(--fg)}
+.tl::after{content:"";position:absolute;left:55%;top:100%;width:15vh;height:1px;background:var(--fg);transform-origin:0 0;transform:rotate(52deg)}
+.tr{left:calc(50% + 12vw);top:calc(50% - 7vh)}
+.tr b{font-weight:500;color:var(--dim);margin-right:1.2em}
+.br{left:calc(50% + 7vw);top:calc(50% + 24vh);text-align:left;border-bottom:1px solid var(--fg);padding-bottom:4px}
+.br:hover{color:var(--hot);border-color:var(--hot)}
+.cap{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(64px + env(safe-area-inset-bottom,0px));width:min(90vw,34rem);text-align:center;color:#aab4c8}
+.rail{position:fixed;right:clamp(18px,3vw,44px);top:50%;height:120px;width:1px;background:var(--line);transform:translateY(-50%);z-index:5}
+.rail b{position:absolute;left:0;top:0;width:1px;height:0;background:var(--hot)}
+.btn{display:inline-block;margin:26px 12px 0 0;padding:12px 16px;position:relative;border:1px solid var(--line);transition:all .3s}
+.btn:hover{border-color:var(--hot);color:var(--hot)}
+.cta{position:absolute;left:clamp(18px,3vw,44px);bottom:16vh;max-width:44rem}
+.cta h2{font:500 clamp(2rem,6vw,5.4rem)/1 var(--disp);letter-spacing:-.04em;text-transform:uppercase}
+.cta h2 span{color:var(--hot)}
+#pn{position:fixed;inset:0;z-index:15;background:rgba(4,8,18,.84);backdrop-filter:blur(16px);opacity:0;visibility:hidden;transition:opacity .5s,visibility 0s .5s;overflow:auto}
+#pn.o{opacity:1;visibility:visible;transition:opacity .5s}
+#pn .in{max-width:34rem;margin:0 auto;padding:22vh 20px 14vh;color:#cdd6e8;font-size:13px;line-height:1.7}
+#pn h3{font:500 clamp(1.2rem,2.4vw,1.8rem)/1.1 var(--disp);letter-spacing:-.03em;text-transform:uppercase;margin:14px 0 26px;color:var(--fg)}
+#pn .k{color:var(--dim)}
+#pt{white-space:pre-wrap;min-height:11em}
+#pn a.l{display:block;margin-top:8px}#pn a.l:hover{color:var(--hot)}
+.x{position:fixed;z-index:16;right:clamp(18px,3vw,44px);top:calc(26px + env(safe-area-inset-top,0px));padding:14px 18px;display:none}
+.pn .x{display:block}
+.x::before,.x::after{content:"";position:absolute;width:8px;height:8px;border:1px solid var(--fg)}
+.x::before{left:0;top:0;border-right:0;border-bottom:0}.x::after{right:0;bottom:0;border-left:0;border-top:0}
+#ld{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;flex-direction:column;justify-content:space-between;padding:clamp(18px,3vw,44px);transition:opacity 1s .1s,visibility 0s 1.1s}
+#ld.off{opacity:0;visibility:hidden}
+#n{font:700 clamp(4rem,15vw,13rem)/.8 var(--disp);letter-spacing:-.06em;font-variant-numeric:tabular-nums}
+#cur{position:fixed;left:0;top:0;width:30px;height:30px;margin:-15px 0 0 -15px;border:1px solid var(--fg);border-radius:50%;z-index:30;pointer-events:none;mix-blend-mode:difference;transition:width .3s,height .3s,margin .3s,background .3s;display:none}
+#cur.h{width:64px;height:64px;margin:-32px 0 0 -32px;background:#fff}
+@media(hover:hover) and (pointer:fine){#cur{display:block}body,a,button{cursor:none}}
+@media(max-width:700px){.mf,.rail,.tr{display:none}.tl{left:18px}.br{left:18px;top:auto;bottom:calc(120px + env(safe-area-inset-bottom,0px))}h1,.cta{bottom:20vh}}
+#credits{position:relative;margin-top:20px;font-size:10px;color:#aab4c8}
+#credits a{text-decoration:underline}
+:focus-visible{outline:2px solid var(--hot);outline-offset:5px}
+body.static{height:auto;overflow:auto;cursor:auto}
+body.static #c,body.static #ld,body.static #cur,body.static .rail,body.static #snd,body.static #zr{display:none}
+body.static a,body.static button{cursor:auto}
+body.static .top,body.static .bot{position:relative;inset:auto;padding-block:20px}
+body.static .s{position:relative;visibility:visible;display:grid;gap:12px;min-height:0;padding:24px clamp(18px,3vw,44px);pointer-events:auto;margin:0 auto}
+body.static .s:first-child{min-height:68vh;align-content:end;background:radial-gradient(ellipse at 73% 41%,#000 0 8%,#50322e 10%,#211523 15%,transparent 31%),#03050a}
+body.static .s>*{position:static;transform:none!important;text-align:left!important;width:auto!important}
+body.static .tl::after,body.static .tr,body.static .tl::before{display:none}
+body.static .s .lab{justify-self:start}
+</style>
+</head>
+<body class="static go">
+<canvas id="c" aria-hidden="true"></canvas>
+<div id="cur"></div>
+<div id="ld"><span class="u">Orla / carregando espaço</span><div id="n">000</div></div>
+
+<header class="top pad">
+  <div><div class="logo">ORLA</div><div class="sub">// Orla Browser<br>Prévia experimental · Windows x64</div></div>
+  <div class="mf u"><b>////// Manifesto</b>Um navegador para Windows que reúne abas, sessões e referências em espaços de trabalho.<br><a data-site="#demo">Demonstração ↗</a> <a data-site="#baixar">Prévia ↗</a></div>
+</header>
+<div class="rail"><b id="rb"></b></div>
+<footer class="bot pad u"><button id="snd"><svg viewBox="0 0 16 16"><path d="M2 6h3l4-3v10l-4-3H2z"/><path id="sw" d="M11.5 5.5c1.2 1.4 1.2 3.6 0 5"/></svg><span id="st">Som: desligado</span></button><span id="sec">Orla / Abertura</span><span id="zr">Z 030.00</span></footer>
+
+<main id="secs">
+  <section class="s" data-c="0" data-w=".07"><h1>Menos ruído.<br><span>Mais espaço</span><br>pra navegar.</h1><p class="cap u" style="bottom:calc(52px + env(safe-area-inset-bottom,0px));left:auto;right:clamp(18px,3vw,44px);transform:none;width:auto;text-align:right">Role para descobrir ↓</p></section>
+</main>
+<div id="pn"><div class="in"><span class="k u">///// Resumo</span><h3 id="ph"></h3><div id="pt"></div><br><span class="k u">/// Descubra</span><a class="l u" data-site="#demo">[demonstração] ↗</a><a class="l u" data-site="#baixar">[prévia para windows] ↗</a></div></div>
+<button class="x u" id="xb">Fechar</button>
+
+<script defer src="./orla-cinema/vendor/three.min.js"></script>
+<script type="module">
+const SITE='https://orla-browser.apps.enex.studio/',$=s=>document.querySelector(s);
+const THREE=globalThis.THREE;
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const F=[
+ ['Espaços de trabalho','Separe as abas por projeto e volte com as páginas no lugar.','Estúdio · Pesquisa','Separe as abas de cada projeto e volte com tudo no lugar.\n\nNo Orla, cada espaço, como Estúdio ou Pesquisa, guarda as suas próprias abas, e o que você abriu fica salvo neste dispositivo.'],
+ ['Tela dividida','Compare duas páginas na mesma janela e ajuste a largura de cada uma.','Lado a lado','Compare duas páginas na mesma janela e ajuste a largura de cada uma.\n\nGuia de estilo de um lado, notas do outro, sem trocar de aba.'],
+ ['Capturas','Guarde trechos e referências e encontre o que precisa pela busca.','Busca nas capturas','Guarde trechos e referências e encontre o que precisa pela busca.\n\nNa demonstração: Contraste e cor, Escala tipográfica.'],
+ ['Sessões salvas','Reabra as abas de uma sessão ou exporte uma cópia em JSON.','Exportar · JSON','Reabra as abas de uma sessão ou exporte uma cópia em JSON.\n\nSessões e capturas ficam no dispositivo. Uma sessão exportada pode ser reaberta em outra instalação.'],
+ ['Busca de abas','Use a barra de endereços para encontrar páginas e espaços já abertos.','Ctrl L','Use a barra de endereços (Ctrl L) para encontrar páginas e espaços já abertos.'],
+ ['DevTools na janela','Abra o DevTools com F12 e encaixe o painel dentro da janela.','F12','Abra o DevTools com F12 e encaixe o painel dentro da janela.\n\nElementos, Console e Rede ficam na mesma janela. Extensões: escolha a pasta de uma extensão descompactada; a compatibilidade depende do WebView2.']
+];
+const host=$('#secs'),names=['Abertura',...F.map(f=>f[0]),'Prévia'];
+F.forEach((f,i)=>{
+  const s=document.createElement('section');s.className='s';s.dataset.c=(.14+i*.12).toFixed(3);s.dataset.w='.06';
+  s.innerHTML=`<div class="lab tl u">ORLA_CO_0${i+1}<br>${f[0]}</div><div class="lab tr u"><b>TEMP</b><span class="j">29.07</span><br><b></b>+<span class="j">02.94</span></div><button class="lab br u" data-i="${i}">0${i+1} / 06<br>Clique para explorar</button><p class="cap">${f[1]}</p>`;
+  host.appendChild(s);
+});
+const end=document.createElement('section');end.className='s';end.dataset.c='1';end.dataset.w='.14';
+end.innerHTML=`<div class="cta"><h2>Abra seu<br><span>primeiro</span> espaço.</h2><a class="btn u" href="https://github.com/jhonatan-oliveiradev/orla-browser/actions/workflows/windows-installer.yml" target="_blank" rel="noopener">Ver prévias no GitHub</a><a class="btn u" data-site="#perguntas">Perguntas frequentes</a><p class="u" style="margin-top:26px;color:var(--dim)">As prévias são experimentais. O lançamento oficial ainda não está disponível.</p><p id="credits">Órbita: <a href="https://science.nasa.gov/3d-resources/international-space-station-iss-a/">NASA Ames Research Center</a> (ISS A) e <a href="https://science.nasa.gov/3d-resources/international-space-station-iss-d-igoal/">NASA/JSC/IGOAL</a> (ISS D, adaptado). Sem endosso da NASA. Horizonte: <a href="https://sketchfab.com/3d-models/theia-prime-f-the-black-hole-ebe9353f4766419e8b52ff0243e749a2">Theia Prime F – The Black Hole</a>, de <a href="https://sketchfab.com/aditya299792">ADITYA 3D</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Modelo otimizado e adaptado para o Orla.</p></div>`;
+host.appendChild(end);
+document.querySelectorAll('[data-site]').forEach(a=>{a.href=SITE+a.dataset.site;a.target='_blank';a.rel='noopener'});
+const secs=[...document.querySelectorAll('.s')],centers=[0,...F.map((_,i)=>.14+i*.12),1];
+
+/* The original scroll/feature stations stay usable without WebGL or motion. */
+function openStatic(i) {
+  document.body.classList.add('pn');
+  $('#pn').classList.add('o');
+  $('#ph').textContent=F[i][0];
+  $('#pt').textContent=F[i][3];
+  $('#xb').focus();
+}
+function closeStatic() {
+  document.body.classList.remove('pn');
+  $('#pn').classList.remove('o');
+}
+document.querySelectorAll('.br').forEach(b=>b.onclick=()=>openStatic(+b.dataset.i));
+$('#xb').onclick=closeStatic;
+addEventListener('keydown',e=>e.key==='Escape'&&closeStatic());
+
+let R;
+if (!reduced && THREE) {
+  try { R=new THREE.WebGLRenderer({canvas:$('#c'),antialias:false}); }
+  catch { /* Keep the visible HTML fallback. */ }
+}
+if (R) {
+/* renderer + pós-processamento (aberração cromática, bloom leve, grão) */
+R.setPixelRatio(Math.min(devicePixelRatio,1.75));
+const S=new THREE.Scene(),C=new THREE.PerspectiveCamera(55,1,.1,400),PC=new THREE.Vector3(0,-22,0);
+const rt=new THREE.WebGLRenderTarget(4,4,{samples:4,type:THREE.HalfFloatType});
+const PU={t:{value:rt.texture},v:{value:0},T:{value:0},r:{value:new THREE.Vector2(1,1)}};
+const pq=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({uniforms:PU,depthTest:false,vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:`
+varying vec2 u;uniform sampler2D t;uniform float v,T;uniform vec2 r;
+float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+void main(){
+ vec2 d=u-.5;float k=.00018+v*.0015;
+ float g=step(.997,h(vec2(floor(u.y*38.),floor(T*9.))))*v*.006;
+ vec3 c=vec3(texture2D(t,u+vec2(g,0.)+d*k).r,texture2D(t,u).g,texture2D(t,u-d*k).b);
+ vec3 b=vec3(0.);
+ for(int i=0;i<8;i++){float a=float(i)*.785;b+=max(texture2D(t,u+vec2(cos(a)*r.y/r.x,sin(a))*.005).rgb-.5,0.);}
+ c+=b/8.*.7;c*=1.-dot(d,d)*1.3;c+=(h(u*r+T)-.5)*.04;
+ gl_FragColor=vec4(c,1.);}`}));
+const PS=new THREE.Scene(),PCam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);PS.add(pq);
+
+const cv=document.createElement('canvas');cv.width=cv.height=32;
+const x=cv.getContext('2d'),g0=x.createRadialGradient(16,16,0,16,16,16);
+g0.addColorStop(0,'#fff');g0.addColorStop(.35,'rgba(255,255,255,.55)');g0.addColorStop(1,'rgba(255,255,255,0)');
+x.fillStyle=g0;x.fillRect(0,0,32,32);const dot=new THREE.CanvasTexture(cv);
+function stars(n,size,op,spread,col){
+  const g=new THREE.BufferGeometry(),a=new Float32Array(n*3);
+  for(let i=0;i<n;i++){a[i*3]=(Math.random()-.5)*spread;a[i*3+1]=(Math.random()-.5)*spread*.55;a[i*3+2]=45-Math.random()*160}
+  g.setAttribute('position',new THREE.BufferAttribute(a,3));
+  return new THREE.Points(g,new THREE.PointsMaterial({map:dot,color:col,size,transparent:true,opacity:op,sizeAttenuation:true,depthWrite:false}));
+}
+const sky=new THREE.Group();sky.add(stars(2600,.5,.8,280,0xcfd8ff),stars(420,1.4,.9,220,0xffe3c4));S.add(sky);
+
+/* ambiente para reflexos do vidro */
+const es=new THREE.Scene();es.background=new THREE.Color(0x04060c);
+[[-8,6,4,7,0xffffff,3],[9,2,-4,5,0xffb36b,2.2],[0,-7,6,6,0x6f8cff,1.8],[0,8,-8,6,0xffffff,1.5]].forEach(a=>{
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(a[3],a[3]),new THREE.MeshBasicMaterial({color:new THREE.Color(a[4]).multiplyScalar(a[5]),side:THREE.DoubleSide}));
+  m.position.set(a[0],a[1],a[2]);m.lookAt(0,0,0);es.add(m)});
+S.environment=new THREE.PMREMGenerator(R).fromScene(es,.04).texture;
+
+/* planeta */
+const vs=`varying vec3 vN,vW,vO;void main(){vO=position;vN=normalize(mat3(modelMatrix)*normal);vW=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.);}`;
+const U={uT:{value:0}};
+const planet=new THREE.Mesh(new THREE.SphereGeometry(20,96,96),new THREE.ShaderMaterial({uniforms:U,vertexShader:vs,fragmentShader:`
+varying vec3 vN,vW,vO;uniform float uT;
+void main(){
+ vec3 N=normalize(vN),V=normalize(cameraPosition-vW),L=normalize(vec3(-.55,.5,.65));
+ float f=pow(1.-max(dot(N,V),0.),3.),l=max(dot(N,L),0.);
+ float b=sin(vO.y*.45+sin(vO.x*.3+vO.z*.2+uT*.1)*1.4)*.5+.5;
+ vec3 c=mix(vec3(.015,.02,.035),vec3(.05,.07,.11),b);
+ c+=vec3(.55,.65,.85)*pow(l,1.5)*.22*(.5+b*.5);
+ c+=mix(vec3(.3,.5,1.),vec3(1.,.7,.38),smoothstep(0.,.8,l))*f*(.35+l*1.6);
+ gl_FragColor=vec4(c,1.);}`}));
+planet.position.copy(PC);S.add(planet);
+const atmo=new THREE.Mesh(new THREE.SphereGeometry(21.8,96,96),new THREE.ShaderMaterial({vertexShader:vs,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.BackSide,fragmentShader:`
+varying vec3 vN,vW,vO;
+void main(){
+ vec3 N=normalize(vN),V=normalize(cameraPosition-vW),L=normalize(vec3(-.55,.5,.65));
+ float d=-dot(N,V),i=pow(smoothstep(0.,.42,d),2.2),l=max(dot(N,L),0.);
+ vec3 c=mix(vec3(.3,.5,1.),vec3(1.,.68,.38),smoothstep(0.,.9,l));
+ gl_FragColor=vec4(c*i*(.5+l*1.4),i);}`}));
+atmo.position.copy(PC);S.add(atmo);
+const og=new THREE.Group();
+[26,31,39].forEach((r,i)=>{
+  const p=[];for(let k=0;k<=160;k++){const a=k/160*Math.PI*2;p.push(new THREE.Vector3(Math.cos(a)*r,0,Math.sin(a)*r))}
+  const l=new THREE.Line(new THREE.BufferGeometry().setFromPoints(p),new THREE.LineBasicMaterial({color:0x9db4ff,transparent:true,opacity:.2-i*.05}));
+  l.rotation.set(.35+i*.1,0,.2-i*.15);og.add(l)});
+og.position.copy(PC);S.add(og);
+const sun=new THREE.DirectionalLight(0xffe0c0,2);sun.position.set(-5,5,6);S.add(sun);
+S.add(new THREE.HemisphereLight(0xb2c9f2,0x25213b,1.3));
+
+/* Lightweight procedural fallback for constrained devices and unavailable assets. */
+const BH={time:{value:0},fade:{value:1}};
+const horizon=new THREE.Mesh(new THREE.PlaneGeometry(36,36),new THREE.ShaderMaterial({
+  uniforms:BH,transparent:true,depthWrite:false,
+  vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader:`
+    varying vec2 u;uniform float time,fade;
+    float band(float x,float w){return exp(-abs(x)/w);}
+    void main(){
+      vec2 p=(u-.5)*2.;
+      vec2 q=mat2(.96,-.28,.28,.96)*p;
+      float r=length(q), x=q.x, y=q.y;
+      float a=atan(y,x);
+      float rim=.35+.65*smoothstep(-.8,.8,x);
+      float filament=.74+.14*sin(x*87.-time*1.3)+.12*cos(x*153.+sin(a*7.)*3.+time);
+      float material=(1.-smoothstep(.24,.98,abs(x)))*rim*filament;
+      float halo=band(r-.265,.019)*(.22+.78*smoothstep(-.5,.7,y));
+      float cap=sqrt(max(0.,.40*.40-x*x));
+      float top=band(y-cap*.88,.024)*smoothstep(.0,.11,y)*(1.-smoothstep(.36,.49,abs(x)));
+      float bottom=band(y+cap*.68,.018)*smoothstep(.02,.15,-y)*(1.-smoothstep(.35,.46,abs(x)));
+      float streak=band(y+.055+x*x*.19,.035)*material;
+      float warm=top*rim*.94+bottom*.36+streak*1.19;
+      float copper=band(y+.075+x*x*.13,.068)*material*.48;
+      float shadow=1.-smoothstep(.235,.26,r);
+      vec3 light=(vec3(1.0,.58,.26)*warm+vec3(.65,.19,.10)*copper+vec3(.49,.66,1.)*halo*.45);
+      light+=vec3(.06,.11,.25)*band(r-.285,.22)*.20;
+      float alpha=max(shadow,clamp(warm+copper+halo*.45,0.,1.))*fade;
+      gl_FragColor=vec4(light,alpha);
+    }`
+}));
+horizon.position.set(4,-3,1);
+S.add(horizon);
+
+/* trajetória + estações: cristal de vidro com forma interna */
+const path=new THREE.CatmullRomCurve3([[0,0,30],[-5,.5,16],[4,3,3],[11,7,-14],[1,12,-30],[-12,8,-48],[0,4,-72]].map(p=>new THREE.Vector3(...p)));
+const cores=[()=>new THREE.TorusKnotGeometry(.38,.1,120,14),()=>new THREE.OctahedronGeometry(.6),()=>new THREE.BoxGeometry(.75,.75,.75),()=>new THREE.TorusGeometry(.5,.13,16,56),()=>new THREE.IcosahedronGeometry(.55,1),()=>new THREE.DodecahedronGeometry(.55)];
+const crystals=F.map((_,i)=>{
+  const g=new THREE.IcosahedronGeometry(1.7,1),p=g.attributes.position,sd=i*7.3;
+  for(let k=0;k<p.count;k++){const X=p.getX(k),Y=p.getY(k),Z=p.getZ(k),f=1+.2*Math.sin(X*3.1+Y*2.3+Z*2.9+sd);p.setXYZ(k,X*f,Y*f*1.35,Z*f)}
+  g.computeVertexNormals();
+  const grp=new THREE.Group(),
+  shell=new THREE.Mesh(g,new THREE.MeshPhysicalMaterial({color:0xdfeaff,transmission:1,thickness:2.2,roughness:.07,ior:1.45,metalness:0,envMapIntensity:1.4,clearcoat:1}));
+  const core=new THREE.Mesh(cores[i](),new THREE.MeshStandardMaterial({color:0xe6eeff,emissive:0x6f8cff,emissiveIntensity:.9,roughness:.35,wireframe:i==2||i==5}));
+  const fr=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(3.9,4.8,3.9)),new THREE.LineBasicMaterial({color:0xcfe0ff,transparent:true,opacity:.28}));
+  grp.add(shell,core,fr);grp.userData={shell,core,fr};
+  grp.position.copy(path.getPoint(.14+i*.12+.08));S.add(grp);return grp});
+
+/* NASA GLBs: short-distance detail loads only on wide screens approaching the first station. */
+let issStarted=false,nearStarted=false,iss=null,issNear=false,loaderPromise;
+function loadScript(src){
+  return new Promise((resolve,reject)=>{
+    const s=document.createElement('script');s.src=src;s.onload=resolve;s.onerror=reject;document.head.append(s);
+  });
+}
+function prepareLoader(){
+  if(loaderPromise)return loaderPromise;
+  const vendor='./orla-cinema/vendor/';
+  loaderPromise=Promise.all([loadScript(vendor+'GLTFLoader.js'),loadScript(vendor+'DRACOLoader.js')])
+  .then(()=>{
+    const decoder=new THREE.DRACOLoader().setDecoderPath(vendor+'draco/').setDecoderConfig({type:'wasm'}).setWorkerLimit(1);
+    return new THREE.GLTFLoader().setDRACOLoader(decoder);
+  });
+  return loaderPromise;
+}
+/* Theia Prime F: author-supplied scene, with its original DiskRotation clip. */
+const theiaFade={value:0},theiaPivot=new THREE.Group();
+let theia=null,theiaMixer=null,theiaBlend=0,previousFrame=0;
+theiaPivot.position.set(5.6,-.9,0);
+theiaPivot.rotation.set(.09,.0,-.20);
+S.add(theiaPivot);
+const forceProcedural=new URLSearchParams(location.search).get('horizon')==='procedural';
+const saveData=navigator.connection?.saveData||matchMedia('(prefers-reduced-data: reduce)').matches;
+if(!forceProcedural&&!saveData){
+  document.body.dataset.horizon='loading';
+  prepareLoader().then(loader=>loader.loadAsync('./orla-cinema/theia-prime-f.glb')).then(({scene,animations})=>{
+    const bounds=new THREE.Box3().setFromObject(scene),size=bounds.getSize(new THREE.Vector3());
+    const scale=29/Math.max(size.x,size.y,size.z);
+    const clip=animations.find(animation=>animation.name==='DiskRotation');
+    if(!Number.isFinite(scale)||scale<=0||!clip)throw Error('Theia model is missing geometry or animation');
+    scene.position.copy(bounds.getCenter(new THREE.Vector3()).multiplyScalar(-scale));
+    scene.scale.setScalar(scale);
+    const materials=new Set();
+    scene.traverse(object=>{
+      for(const mat of [].concat(object.material??[]))materials.add(mat);
+    });
+    for(const mat of materials){
+      const gain=mat.name==='PhotonRing'?.43:.88;
+      if(mat.emissiveIntensity!==undefined)mat.emissiveIntensity*=gain;
+      mat.onBeforeCompile=shader=>{
+        shader.uniforms.uTheiaFade=theiaFade;
+        shader.fragmentShader='uniform float uTheiaFade;\n'+shader.fragmentShader.replace('#include <dithering_fragment>',`
+          if(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>=uTheiaFade)discard;
+          #include <dithering_fragment>
+        `);
+      };
+    }
+    theiaMixer=new THREE.AnimationMixer(scene);
+    theiaMixer.clipAction(clip).play();
+    theia=scene;
+    theiaPivot.visible=false;
+    theiaPivot.add(scene);
+    document.body.dataset.horizon='theia';
+  }).catch(()=>{document.body.dataset.horizon='procedural';});
+}else{document.body.dataset.horizon='procedural';}
+function releaseTier(model){
+  const dispose=new Set();
+  model.traverse(o=>{
+    if(o.geometry)dispose.add(o.geometry);
+    for(const mat of [].concat(o.material??[])){
+      dispose.add(mat);
+      Object.values(mat).forEach(v=>{if(v?.isTexture)dispose.add(v);});
+    }
+  });
+  dispose.forEach(d=>d.dispose());
+}
+function loadIss(near=false){
+  if(near?nearStarted:issStarted)return;
+  if(near)nearStarted=true;else issStarted=true;
+  const path='./orla-cinema/'+(near?'iss-nasa-igoal.glb':'iss-nasa-ames.glb');
+  prepareLoader().then(loader=>loader.loadAsync(path)).then(({scene})=>{
+    if(!near&&issNear){releaseTier(scene);return;}
+    const bounds=new THREE.Box3().setFromObject(scene), size=bounds.getSize(new THREE.Vector3());
+    const scale=(near?4.45:3.4)/Math.max(size.x,size.y,size.z);
+    const center=bounds.getCenter(new THREE.Vector3());
+    if(!Number.isFinite(scale)||scale<=0)throw Error('ISS bounds unavailable');
+    scene.position.copy(center.multiplyScalar(-scale));scene.scale.setScalar(scale);
+    const station=crystals[0], {shell,core}=station.userData;
+    if(iss){station.remove(iss);releaseTier(iss);}
+    else {shell.material.dispose();shell.material=new THREE.MeshBasicMaterial({visible:false});core.visible=false;}
+    iss=new THREE.Group();iss.add(scene);iss.rotation.set(.30,-.52,.12);
+    station.userData.fr.material.opacity=.12;
+    station.add(iss);issNear=near;
+    document.body.dataset.iss=near?'near-ready':'ready';
+  }).catch(()=>{if(!iss)document.body.dataset.iss='fallback';});
+}
+const allowNear=()=>innerWidth>=1024&&!navigator.connection?.saveData&&
+  !matchMedia('(prefers-reduced-data: reduce)').matches;
+
+/* interação */
+const cur=$('#cur'),ray=new THREE.Raycaster(),mv=new THREE.Vector2();
+let mx=0,my=0,tx=0,ty=0,sp=0,vel=0,intro=0,go=false,last='',act=-1,wmax=0,fc=0;
+addEventListener('pointermove',e=>{tx=e.clientX/innerWidth-.5;ty=e.clientY/innerHeight-.5;cur.style.transform=`translate(${e.clientX}px,${e.clientY}px)`;
+  mv.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);cur.classList.toggle('h',!!e.target.closest('a,button')||hit())});
+function hit(){if(act<0||wmax<.8||document.body.classList.contains('pn'))return false;ray.setFromCamera(mv,C);return ray.intersectObject(crystals[act].userData.shell).length>0}
+addEventListener('click',e=>{if(!e.target.closest('a,button')&&hit())open(act)});
+function dec(el,t){let i=0;clearInterval(el._t);el._t=setInterval(()=>{if(i>=t.length){el.textContent=t;return clearInterval(el._t)}el.textContent=t.split('').map((c,k)=>k<i||/\s/.test(c)?c:'█▓▒░/#<>'[Math.random()*8|0]).join('');i+=3},28)}
+function open(i){document.body.classList.add('pn');$('#pn').classList.add('o');$('#ph').textContent=F[i][0];dec($('#pt'),F[i][3]);blip()}
+function shut(){document.body.classList.remove('pn');$('#pn').classList.remove('o')}
+$('#xb').onclick=shut;addEventListener('keydown',e=>e.key==='Escape'&&shut());
+document.querySelectorAll('.br').forEach(b=>b.onclick=()=>open(+b.dataset.i));
+
+/* som ambiente (WebAudio, sem arquivos) */
+let ac,mg,on=false;
+function blip(){if(!on)return;const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=880;g.gain.setValueAtTime(.05,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.25);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+.3)}
+$('#snd').onclick=()=>{
+  if(!ac){ac=new AudioContext();mg=ac.createGain();mg.gain.value=0;const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=420;lp.connect(mg);mg.connect(ac.destination);
+    [55,82.4,110.3,164.9].forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),l=ac.createOscillator(),lg=ac.createGain();o.type=i%2?'triangle':'sine';o.frequency.value=f;g.gain.value=.22/(i+1);l.frequency.value=.04+i*.03;lg.gain.value=.1/(i+1);l.connect(lg).connect(g.gain);o.connect(g).connect(lp);o.start();l.start()})}
+  on=!on;ac.resume();mg.gain.linearRampToValueAtTime(on?.5:0,ac.currentTime+1.2);$('#st').textContent='Som: '+(on?'ligado':'desligado');$('#sw').style.opacity=on?1:.2};
+
+function size(){const w=innerWidth,h=innerHeight,pr=R.getPixelRatio();R.setSize(w,h);rt.setSize(w*pr,h*pr);PU.r.value.set(w*pr,h*pr);C.aspect=w/h;C.fov=C.aspect<1?72:55;C.updateProjectionMatrix();theiaPivot.position.x=C.aspect<1?-2.1:5.6;theiaPivot.scale.setScalar(C.aspect<1?.84:1)}
+addEventListener('resize',size);size();
+
+const ss=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x)},tgt=new THREE.Vector3();
+function frame(now){
+  if(document.body.classList.contains('static'))return;
+  const t=now/1000,max=document.body.scrollHeight-innerHeight,p=max>0?scrollY/max:0;
+  vel+=(Math.min(1,Math.abs(p-sp)*40)-vel)*.1;sp+=(p-sp)*.055;mx+=(tx-mx)*.04;my+=(ty-my)*.04;
+  if(go)intro+=(1-intro)*.025;
+  path.getPoint(sp,C.position);path.getPoint(Math.min(sp+.05,1),tgt);
+  tgt.y-=(1-ss(0,.15,sp))*4;tgt.lerp(PC,ss(.8,1,sp)*.9);
+  wmax=0;act=-1;crystals.forEach((c,i)=>{const w=1-ss(.015,.075,Math.abs(sp-(.14+i*.12)));if(w>wmax){wmax=w;act=i}});
+  if(act>=0)tgt.lerp(crystals[act].position,wmax);
+  C.position.x+=mx*1.8;C.position.y-=my*1.1;C.position.z+=(1-ss(0,1,intro))*24;C.lookAt(tgt);
+  if(p>.025&&p<.23)loadIss();
+  if(p>.085&&p<.23&&allowNear())loadIss(true);
+  const dt=previousFrame?Math.min((now-previousFrame)/1000,.05):0;
+  previousFrame=now;
+  const horizonAmount=1-ss(.038,.13,sp);
+  if(theia){
+    theiaBlend=Math.min(1,theiaBlend+dt*2.4);
+    theiaFade.value=horizonAmount*ss(0,1,theiaBlend);
+    theiaPivot.visible=theiaFade.value>.008;
+    if(theiaPivot.visible)theiaMixer.update(dt);
+  }
+  BH.time.value=t;BH.fade.value=horizonAmount*(1-ss(0,1,theiaBlend));horizon.visible=BH.fade.value>.01;horizon.quaternion.copy(C.quaternion);
+  planet.visible=atmo.visible=og.visible=sp>.065;
+  U.uT.value=PU.T.value=t;PU.v.value=vel;planet.rotation.y=t*.02;og.rotation.y=t*.01;sky.rotation.y=mx*.03;sky.rotation.x=my*.02;
+  crystals.forEach((c,i)=>{c.visible=sp>.075&&Math.abs(sp-(.14+i*.12))<.16&&(sp>.20||i===0);const d=c.userData;if(i===0&&iss){c.rotation.y=.055*Math.sin(t*.32);c.rotation.x=0;}else{c.rotation.y=t*.12+i;c.rotation.x=Math.sin(t*.3+i)*.12;}d.core.rotation.y=-t*.5;d.core.rotation.x=t*.3;d.fr.rotation.y=t*.08;c.position.y+=Math.sin(t+i)*.0008});
+  let near=0,bd=9;centers.forEach((c,i)=>{const d=Math.abs(sp-c);if(d<bd){bd=d;near=i}});
+  secs.forEach(s=>{const c=+s.dataset.c,w=+s.dataset.w,o=Math.max(0,Math.min(1,(w-Math.abs(sp-c))/(w*.5)));
+    s.style.opacity=o;s.style.visibility=o>0?'visible':'hidden';s.classList.toggle('on',o>.6)});
+  if(++fc%5==0)document.querySelectorAll('.on .j').forEach((e,k)=>e.textContent=(k?Math.random()*9:20+Math.random()*15).toFixed(2).padStart(5,'0'));
+  const lab='Orla / '+names[near];if(lab!==last){$('#sec').textContent=lab;last=lab}
+  $('#zr').textContent='Z '+(C.position.z<0?'−':'')+Math.abs(C.position.z).toFixed(2).padStart(6,'0');
+  $('#rb').style.height=sp*100+'%';
+  R.setRenderTarget(rt);R.render(S,C);R.setRenderTarget(null);R.render(PS,PCam);requestAnimationFrame(frame);
+}
+document.body.classList.remove('static','go');
+document.body.dataset.scene='webgl';
+R.domElement.addEventListener('webglcontextlost',e=>{
+  e.preventDefault();document.body.classList.add('static','go');
+  document.body.dataset.scene='fallback';
+});
+requestAnimationFrame(frame);
+
+let n=0;const ld=$('#ld'),num=$('#n');
+(function tick(){n+=Math.max(.8,(100-n)*.05);
+  if(n>=99.5){num.textContent='100';setTimeout(()=>{ld.classList.add('off');document.body.classList.add('go');go=true},350);return}
+  num.textContent=String(Math.floor(n)).padStart(3,'0');requestAnimationFrame(tick)})();
+}
+</script>
+</body>
+</html>
