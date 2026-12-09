@@ -3,11 +3,11 @@ import { useEffect, useRef, useState } from 'react';
 
 const stations=[
   ['Workspaces','Keep the tabs for each project together. Pick up where you left off.','Carina Nebula'],
-  ['Split view','Compare two pages side by side and drag the divider until both fit.','Phantom Galaxy'],
+  ['Split view','Compare two pages side by side and drag the divider until both fit.','Spiral galaxy'],
   ['Capture & color','Capture a page and copy a sampled color in HEX, RGB, HSL or OKLCH.','Eagle Nebula'],
-  ['Saved sessions','Reopen a set of tabs on this device or export a copy as JSON.','Southern Ring Nebula'],
+  ['Saved sessions','Reopen a set of tabs on this device or export a copy as JSON.','Spiral galaxy · far orbit'],
   ['Tab search','Press Ctrl + L to find an open page or workspace from the address bar.','Tarantula Nebula'],
-  ['Developer tools','Open DevTools with F12 and dock the inspector in the same window.','Stephan’s Quintet'],
+  ['Developer tools','Open DevTools with F12 and dock the inspector in the same window.','Milky Way × Andromeda'],
 ] as const;
 const labels=['Opening',...stations.map(s=>s[0]),'Windows preview'];
 const seen='orla-hatch-opening-v1';
@@ -23,6 +23,7 @@ export function OrbitalJourney({preview,downloadable}:{preview:string;downloadab
     if(['#demo','#baixar','#perguntas'].includes(location.hash)){
       location.replace('/details'+location.hash);return;
     }
+    if(new URLSearchParams(location.search).get('view')==='static')return;
     const motion=matchMedia('(prefers-reduced-motion: reduce)');
     const data=matchMedia('(prefers-reduced-data: reduce)');
     let n=0;
@@ -67,7 +68,7 @@ export function OrbitalJourney({preview,downloadable}:{preview:string;downloadab
     return()=>window.removeEventListener('keydown',escape);
   },[opening]);
   const replay=()=>{window.scrollTo({top:0,behavior:'instant'});scene.current?.replay();};
-  const reset=()=>{window.scrollTo({top:0,behavior:'instant'});heading.current?.focus({preventScroll:true});};
+  const reset=()=>{focusAfterSkip.current=true;scene.current?.home();};
   async function toggleSound(){
     try{
       if(!audio.current){
@@ -88,13 +89,13 @@ export function OrbitalJourney({preview,downloadable}:{preview:string;downloadab
     {opening&&<button type="button" className="journey-skip" onClick={skip}>Skip opening</button>}
     <header className="journey-header">
       <div><a className="journey-logo" href="#journey-hero" onClick={e=>{if(enhanced){e.preventDefault();reset();}}}>ORLA</a><p>// Orla Browser<br/>Experimental preview · Windows x64</p></div>
-      <div className="journey-manifest"><b>////// Manifesto</b><p>A Windows browser with a space for every project.</p><a href="/details#demo">Demo ↗</a> <a href="/details#baixar">Preview ↗</a></div>
+      <div className="journey-manifest"><b>////// Manifesto</b><p>A Windows browser with a space for every project.</p><a href="/details#demo">Demo <span className="journey-arrow" aria-hidden>↗</span></a> <a href="/details#baixar">Preview <span className="journey-arrow" aria-hidden>↗</span></a></div>
     </header>
     <div className="journey-rail" aria-hidden><i/></div>
     <main className="journey-track" ref={track}>
       <section className="journey-shot journey-hero" id="journey-hero" data-journey-active={active===0} aria-hidden={enhanced&&active!==0} inert={enhanced&&active!==0}>
         <h1 ref={heading} tabIndex={-1}><span>Less noise.</span><span><em>More space</em></span><span>to browse.</span></h1>
-        <p className="journey-scroll">Scroll to explore ↓</p>
+        <p className="journey-scroll">Scroll or swipe to fly ↓</p>
       </section>
       {stations.map(([name,description,object],i)=><section className="journey-shot journey-station" key={name} data-journey-active={active===i+1} aria-hidden={enhanced&&active!==i+1} inert={enhanced&&active!==i+1}>
         <h2 className="journey-coordinate"><small>ORLA_CO_0{i+1}</small>{name}</h2>
@@ -104,19 +105,27 @@ export function OrbitalJourney({preview,downloadable}:{preview:string;downloadab
       </section>)}
       <section className="journey-shot journey-end" data-journey-active={active===7} aria-hidden={enhanced&&active!==7} inert={enhanced&&active!==7}>
         <div className="journey-cta"><h2>Open your<br/><em>first</em> space.</h2>
-          <a className="journey-button" href={preview}>{downloadable?'Download preview':'View previews on GitHub'} ↗</a>
-          <a className="journey-button" href="/details#demo">Try the demo ↗</a><a className="journey-button" href="/details#perguntas">FAQ ↗</a>
+          <a className="journey-button" href={preview}>{downloadable?'Download preview':'View previews on GitHub'} <span className="journey-arrow" aria-hidden>↗</span></a>
+          <a className="journey-button" href="/details#demo">Try the demo <span className="journey-arrow" aria-hidden>↗</span></a><a className="journey-button" href="/details#perguntas">FAQ <span className="journey-arrow" aria-hidden>↗</span></a>
           {enhanced&&<button className="journey-button" onClick={replay}>Replay opening ↺</button>}
           <p>Experimental preview for Windows x64.</p>
-          <details className="journey-credits"><summary>Image and model credits</summary><p><a href="https://sketchfab.com/3d-models/theia-prime-f-the-black-hole-ebe9353f4766419e8b52ff0243e749a2">Theia Prime F / ADITYA 3D</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0, adapted</a></p><p>Webb imagery: NASA, ESA, CSA, STScI. M74: NASA, ESA and the Hubble Heritage Team (STScI/AURA). Adapted for the scene.</p></details>
+          <details className="journey-credits"><summary>Image and model credits</summary><p><a href="https://sketchfab.com/3d-models/theia-prime-f-the-black-hole-ebe9353f4766419e8b52ff0243e749a2">Theia Prime F / ADITYA 3D</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0, adapted</a></p><p>Additional imagery: NASA, ESA, CSA, and STScI (adapted).</p><p className="journey-model-credits"><a href="https://sketchfab.com/3d-models/nebula-skybox-16k-0d1e380993a842e6a0111f09c5cb6bdc">Nebula: Jungle Jim</a> · <a href="https://sketchfab.com/3d-models/galaxy-dbb2f075329747a09cc8add2ad05acad">Galaxy: 991519166</a> · <a href="https://sketchfab.com/3d-models/galaxy-collision-1-milky-way-x-andromeda-0ec6b1f811684bfca7abe3ea78221fe5">Galaxy collision: ADITYA 3D</a> · CC BY 4.0, adapted</p></details>
         </div>
       </section>
     </main>
-    <footer className="journey-hud"><button onClick={toggleSound} aria-pressed={sound}>Sound: {sound?'on':'off'}</button><span>Orla / {labels[active]}</span><span className="journey-z" aria-hidden>Z 030.00</span></footer>
+    <footer className="journey-hud">
+      <button onClick={toggleSound} aria-pressed={sound}>Sound: {sound?'on':'off'}</button>
+      <nav className="journey-pilots" aria-label="Flight controls">
+        <button type="button" aria-label="Previous stop" onClick={()=>scene.current?.step(-1)}>←</button>
+        <span>Orla / {labels[active]}</span>
+        <button type="button" aria-label="Next stop" onClick={()=>scene.current?.step(1)}>→</button>
+      </nav>
+      <div className="journey-instruments"><a href="/?view=static">Read without motion</a><span className="journey-z" aria-hidden>Z 030.00</span></div>
+    </footer>
     <dialog className="journey-drawer" ref={modal} onClose={()=>setPanel(null)} onClick={e=>{if(e.target===modal.current)modal.current.close();}} aria-labelledby="journey-panel-title">
       <form method="dialog"><button className="journey-close" autoFocus>Close ×</button></form>
       {panel!==null&&<div className="journey-panel"><p>///// Field notes</p><h2 id="journey-panel-title">{stations[panel][0]}</h2>
-        <p>{stations[panel][1]}</p><a href="/details#demo">[interactive demo] ↗</a><a href="/details#baixar">[Windows preview] ↗</a></div>}
+        <p>{stations[panel][1]}</p><a href="/details#demo">[interactive demo] <span className="journey-arrow" aria-hidden>↗</span></a><a href="/details#baixar">[Windows preview] <span className="journey-arrow" aria-hidden>↗</span></a></div>}
     </dialog>
   </div>;
 }
