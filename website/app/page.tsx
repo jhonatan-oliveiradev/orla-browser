@@ -1,4 +1,5 @@
-import '@fontsource/barlow-condensed/latin-600.css';
+import '@fontsource/ibm-plex-sans/latin-600.css';
+import '@fontsource/ibm-plex-sans/latin-400.css';
 import { OrbitalJourney } from '../components/orbital-journey';
 import './journey.css';
 

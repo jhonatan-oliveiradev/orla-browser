@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { createCupola } from './cupola-model';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { bindOrbitalInput } from './orbital-loop-input';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -8,7 +9,7 @@ const stops=[0,.14,.26,.38,.50,.62,.74,.914] as const;
 const sizes=[.068,.06,.06,.06,.06,.06,.06,.057];
 const models={ sky:'nebula-skybox.glb', galaxy:'galaxy.glb', collision:'galaxy-collision.glb' } as const;
 const modelStations={galaxy:[1,3],collision:[5]} as const;
-const media=['cliffs','spiral','eagle','ring','tarantula','quintet'] as const;
+
 const ss=(a:number,b:number,x:number)=>T.MathUtils.smoothstep(x,a,b);
 const toward=new T.Vector3(0,-22,0);
 
@@ -57,11 +58,11 @@ function addHorizon(){
       float ring=exp(-abs(r-.255)*52.);
       float disk=exp(-abs(y+.05+x*x*.19)*26.)*(1.-smoothstep(.20,.95,abs(x)))*(.77+.12*sin(x*78.)+.11*cos(x*167.));
       float light=(.58*lens+.2*low+.27*ring+.83*disk);
-      gl_FragColor=vec4(vec3(1.,.59,.28)*light,max(core,clamp(light*1.8,0.,1.)));
+      gl_FragColor=vec4(vec3(.67,.83,1.0)*light,max(core,clamp(light*1.8,0.,1.)));
     }`
   }));
 }
-export function mountJourney(root:HTMLDivElement,canvas:HTMLCanvasElement,track:HTMLDivElement,hatch:HTMLImageElement,
+export function mountJourney(root:HTMLDivElement,canvas:HTMLCanvasElement,track:HTMLDivElement,
   hooks:{onReady():void;opening(value:boolean):void;stage(value:number):void;lost():void}, auto:boolean){
   const render=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
   render.outputColorSpace=T.SRGBColorSpace;
@@ -73,22 +74,13 @@ export function mountJourney(root:HTMLDivElement,canvas:HTMLCanvasElement,track:
   const route=new T.CatmullRomCurve3([[0,0,30],[-5,.5,16],[4,3,3],[11,7,-14],[1,12,-30],[-12,8,-48],[0,4,-72]].map(p=>new T.Vector3(...p)));
   const home=route.getPoint(0), homeAim=toward.clone().add(new T.Vector3(-2,6,0));
   const returnPath=new T.CubicBezierCurve3(route.getPoint(1),new T.Vector3(31,2,-101),new T.Vector3(44,13,43),home);
-  const look=new T.Vector3(), pointer=new T.Vector2(), ray=new T.Raycaster(), tmp=new T.Vector3();
+  const look=new T.Vector3(), pointer=new T.Vector2(), tmp=new T.Vector3();
   const featureCenter=stops.slice(1,7).map(c=>route.getPoint(c+.08));
-  const plates=featureCenter.map(center=>{
-    const obj=new T.Mesh(new T.PlaneGeometry(1,1),new T.ShaderMaterial({
-      transparent:true,depthWrite:false,uniforms:{plate:{value:null},strength:{value:0}},
-      vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-      fragmentShader:`
-      uniform sampler2D plate;uniform float strength;varying vec2 u;
-      void main(){
-        vec2 p=(u-.5)*2.;float edge=1.-smoothstep(.50,1.,max(abs(p.x),abs(p.y)));
-        vec3 c=texture2D(plate,u).rgb;float l=max(c.r,max(c.g,c.b));
-        float glow=smoothstep(.057,.78,l);gl_FragColor=vec4(c,edge*glow*strength);
-        #include <colorspace_fragment>
-      }`
-    }));
-    obj.position.copy(center);obj.visible=false;world.add(obj);return obj;
+  // Dim spatial markers are native geometry. The rendered feature UI carries the story.
+  const markers=featureCenter.map((center)=>{
+    const mount=new T.Group();mount.position.copy(center);
+    const line=new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(8.6,5.3,1.45)),new T.LineBasicMaterial({color:0x91b6d5,transparent:true,opacity:.25,depthWrite:false}));
+    mount.add(line);world.add(mount);mount.visible=false;return mount;
   });
   const backdrop=new T.Group();world.add(backdrop);
   const skyMaterials:T.MeshBasicMaterial[]=[];let skyAt=-1;
@@ -96,32 +88,33 @@ export function mountJourney(root:HTMLDivElement,canvas:HTMLCanvasElement,track:
     const cluster=new T.Group();cluster.position.copy(center);cluster.visible=false;world.add(cluster);return cluster;
   });
   const mountedVolumes=new Set<number>(), galaxyLoops:T.AnimationMixer[]=[], collisionLoops:T.AnimationMixer[]=[];
-  const hatchMaterial=new T.MeshBasicMaterial({transparent:true,depthWrite:false,toneMapped:false,opacity:1,side:T.FrontSide});
-  const hatchPlane=new T.Mesh(new T.PlaneGeometry(1,1),hatchMaterial);hatchPlane.visible=false;hatchPlane.renderOrder=40;world.add(hatchPlane);
   const outward=home.clone().sub(homeAim).normalize();
-  hatchPlane.position.copy(home).addScaledVector(outward,3.4);hatchPlane.lookAt(home.clone().addScaledVector(outward,6));
+  const cabin=createCupola();
+  cabin.position.copy(home).addScaledVector(outward,3.4);
+  cabin.lookAt(home.clone().addScaledVector(outward,6));
+  cabin.visible=false;
+  const localLamp=new T.PointLight(0xd0e2fa,11,6,2);localLamp.position.set(-1.5,1.4,2.2);cabin.add(localLamp);
+  const lowLamp=new T.PointLight(0x8ab3df,6,6,2);lowLamp.position.set(1,-1.2,1.7);cabin.add(lowLamp);
+  world.add(cabin);
   const theia=new T.Group();theia.position.copy(toward);theia.rotation.set(.15,-.20,.135);world.add(theia);
   const fallback=addHorizon();world.add(fallback);fallback.position.copy(toward);
   const decoder=new DRACOLoader().setWorkerLimit(1);
-  const gltf=new GLTFLoader().setDRACOLoader(decoder), txLoader=new T.TextureLoader();
+  const gltf=new GLTFLoader().setDRACOLoader(decoder);
   const modelOpacity={value:0};
   let modelAt=0,modelFailed=false;
-  let model:T.Object3D|undefined,mixer:T.AnimationMixer|undefined,ok=true,frame=0,last=0,progress=0,active=-1,roll=0,tilt=0,opening=false,begin=0,eager=auto;
-  let hatchReady=false,hatchRequested=false,ready=false,flying=false;
+  let model:T.Object3D|undefined,mixer:T.AnimationMixer|undefined,ok=true,frame=0,last=0,progress=0,active=-1,roll=0,tilt=0,opening=false,begin=0,launchAt=-1;
+  let ready=false,flying=false;
   const shots=Array.from(track.querySelectorAll<HTMLElement>('.journey-shot'));
   const controls=bindOrbitalInput(root,stops,skip);
   const z=root.querySelector<HTMLElement>('.journey-z');
-  const maps=new Map<string,T.Texture>();const started=new Set<string>();
 
   const resize=()=>{
     const w=canvas.clientWidth||innerWidth,h=canvas.clientHeight||innerHeight;
     const ratio=Math.min(devicePixelRatio,w<700?1.25:1.5);
     render.setPixelRatio(ratio);render.setSize(w,h,false);
     camera.aspect=w/h;camera.fov=w<700?68:55;camera.updateProjectionMatrix();
-    const height=2*2.6*Math.tan(T.MathUtils.degToRad(camera.fov/2));
-    const fit=Math.max(height,height*camera.aspect/(1672/941))*1.045;
-    hatchPlane.scale.set(fit*1672/941,fit,1);
-    theia.scale.setScalar(w<700?36:48);fallback.scale.setScalar(w<700?36:48);
+    cabin.scale.setScalar(w<700?.72:1.02);
+    theia.scale.setScalar(w<700?43:57);fallback.scale.copy(theia.scale);
   };
   const point=(p:PointerEvent)=>{if(p.pointerType!=='touch')pointer.set(p.clientX/innerWidth*2-1,1-p.clientY/innerHeight*2);};
   const neutral=()=>pointer.set(0,0);
@@ -143,7 +136,9 @@ export function mountJourney(root:HTMLDivElement,canvas:HTMLCanvasElement,track:
         }
         m.onBeforeCompile=shader=>{
           shader.uniforms.orlaModelOpacity=modelOpacity;
-          shader.fragmentShader='uniform float orlaModelOpacity;\n'+shader.fragmentShader.replace('#include <dithering_fragment>',
+          shader.fragmentShader='uniform float orlaModelOpacity;\n'+shader.fragmentShader.replace('#include <tonemapping_fragment>',
+            'float orlaLuma = dot(gl_FragColor.rgb, vec3(0.299, 0.587, 0.114)); gl_FragColor.rgb = mix(gl_FragColor.rgb, orlaLuma * vec3(0.67, 0.88, 1.23), 0.82);\n#include <tonemapping_fragment>')
+            .replace('#include <dithering_fragment>',
             'if (orlaModelOpacity < fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))) discard;\n#include <dithering_fragment>');
         };
       }
@@ -154,15 +149,6 @@ export function mountJourney(root:HTMLDivElement,canvas:HTMLCanvasElement,track:
     theia.add(model);modelAt=performance.now();
   }).catch(()=>{if(ok)modelFailed=true;});
 
-  const getPlate=(name:string)=>{
-    if(started.has(name))return;
-    started.add(name);
-    txLoader.load(assets+'deep-sky/'+name+'.webp',tex=>{
-      if(!ok){tex.dispose();return;}
-      tex.colorSpace=T.SRGBColorSpace;maps.set(name,tex);
-      media.forEach((what,i)=>{if(name===what){plates[i].material.uniforms.plate.value=tex;const img=tex.image as HTMLImageElement;const w=img.width/img.height;plates[i].scale.set(w>1?13:10,w>1?13/w:10/w,1);}});
-    },undefined,()=>{});
-  };
   const requested=new Set<keyof typeof models>();
   function requestVolume(type:keyof typeof models){
     if(requested.has(type))return;
@@ -221,28 +207,17 @@ export function mountJourney(root:HTMLDivElement,canvas:HTMLCanvasElement,track:
   requestVolume('sky');
   function start(){
     if(!ok)return;
-    eager=false;flying=true;begin=performance.now();
+    flying=true;begin=performance.now();launchAt=-1;
     if(!opening){opening=true;hooks.opening(true);}
-    hatchPlane.visible=Boolean(hatchMaterial.map);
+    cabin.visible=true;
+    root.dataset.hatch='cabin';
     root.style.setProperty('--j-chrome','0');
     for(let i=1;i<=3;i++)root.style.setProperty('--j-title-'+i,'0');
   }
-  function loadHatch(){
-    if(hatchRequested)return;
-    hatchRequested=true;
-    hatch.src=assets+'deep-sky/hatch.webp';
-    void hatch.decode().then(()=>{
-      if(!ok)return;
-      hatchReady=true;
-      const texture=new T.Texture(hatch);texture.colorSpace=T.SRGBColorSpace;texture.needsUpdate=true;
-      hatchMaterial.map=texture;hatchMaterial.needsUpdate=true;
-      if(eager&&scrollY<12)start();
-    }).catch(()=>{eager=false;});
-  }
-  if(auto)loadHatch();
+  if(auto)start();
   function skip(){
-    eager=false;flying=false;hatchPlane.visible=false;
-    if(opening){opening=false;hooks.opening(false);}
+    flying=false;cabin.visible=false;
+    if(opening){opening=false;root.dataset.hatch='clear';hooks.opening(false);}
   }
   function position(p:number){
     // The six original stage centers are untouched. Only the last coast is remapped
@@ -261,9 +236,10 @@ export function mountJourney(root:HTMLDivElement,canvas:HTMLCanvasElement,track:
     progress=T.MathUtils.lerp(progress,raw,1-Math.pow(.945,dt/16.67));
     if(Math.abs(raw-progress)<.0001)progress=raw;
     const p=controls.phase(progress),q=position(p), destination=controls.phase(raw);
-    if(destination>.08&&destination<.77)requestVolume('galaxy');
+    if(destination>.10&&destination<.77)requestVolume('galaxy');
     if(destination>.44&&destination<.91)requestVolume('collision');
-    const phase=flying?T.MathUtils.clamp((timestamp-begin)/2100,0,1):1;
+    if(flying&&launchAt<0&&(model||skyAt>=0||timestamp-begin>850))launchAt=timestamp;
+    const phase=flying?(launchAt<0?0:T.MathUtils.clamp((timestamp-launchAt)/2100,0,1)):1;
     if(flying&&phase>=1)skip();
     const returnT=ss(.835,1,p);
     if(p>=.835) {
@@ -276,17 +252,15 @@ export function mountJourney(root:HTMLDivElement,canvas:HTMLCanvasElement,track:
       look.lerp(toward,ss(.765,.835,p));
     }
     let strongest=0,hover=-1;
-    for(let i=0;i<plates.length;i++){
+    for(let i=0;i<markers.length;i++){
       const distance=Math.abs(p-stops[i+1]);const emphasis=1-ss(.015,.075,distance);
       if(emphasis>strongest){strongest=emphasis;hover=i;}
-      if(destination>.045&&Math.abs(destination-stops[i+1])<.19)getPlate(media[i]);
-      const plate=plates[i], loaded=maps.has(media[i]);
-      const useModel=mountedVolumes.has(i);
-      plate.visible=distance<.12&&loaded&&!useModel;
-      const volume=volumes[i];volume.visible=useModel&&distance<.085;
+      const mark=markers[i];mark.visible=emphasis>.10;
+      mark.rotation.set(.2+tilt*.09,.32+roll*.15,-.14);
+      const volume=volumes[i];volume.visible=mountedVolumes.has(i)&&distance<.094;
+      volume.position.copy(featureCenter[i]).add(tmp.set(-9,4,-10));
       volume.rotation.set((i===1?.94:i===3?.78:.44)+tilt*.20,.13+roll*.30,[-.12,.28,-.2,-.21,.16,.24][i]);
-      volume.scale.setScalar(.8+.20*emphasis);
-      plate.material.uniforms.strength.value=(1-ss(.055,.12,distance))*.97;
+      volume.scale.setScalar(.57+.13*emphasis);
     }
     if(hover>=0)look.lerp(featureCenter[hover],strongest);
     const motionAmount=flying?.15:.82;
@@ -296,20 +270,18 @@ export function mountJourney(root:HTMLDivElement,canvas:HTMLCanvasElement,track:
       const push=ss(0,.99,phase);
       camera.position.addScaledVector(outward,(1-push)*6);
       const remaining=2.6-push*6;
-      hatchPlane.visible=Boolean(hatchMaterial.map)&&remaining>.19;
-      hatchMaterial.opacity=ss(.19,.54,remaining);
+      cabin.visible=remaining>-.33;
+      if(remaining<.15)root.dataset.hatch='crossing';
     }
     backdrop.position.copy(camera.position).multiplyScalar(.76);
     backdrop.rotation.set(tilt*.038,roll*.055,0);
     if(skyAt>=0){const alpha=ss(0,820,timestamp-skyAt);for(const mat of skyMaterials)mat.opacity=alpha;}
     camera.lookAt(look);camera.updateMatrixWorld();
-    for(let i=0;i<plates.length;i++)if(plates[i].visible){plates[i].quaternion.copy(camera.quaternion);plates[i].rotateZ([-.12,.18,-.2,.08,.16,-.1][i]);}
-    const show=true;
     theia.rotation.set(.15+tilt*.15,-.20+roll*.22,.135+roll*.069+Math.sin(timestamp*.00055)*.05);
     theia.position.copy(toward).add(tmp.set(roll*1.1,tilt*.77,0));
     fallback.position.copy(theia.position);
     modelOpacity.value=model?ss(0,420,timestamp-modelAt):0;
-    theia.visible=show&&Boolean(model);fallback.visible=show&&modelFailed;fallback.quaternion.copy(camera.quaternion);
+    theia.visible=Boolean(model);fallback.visible=modelFailed;fallback.quaternion.copy(camera.quaternion);
     if(modelOpacity.value===1)root.dataset.horizon='theia';
     if(modelFailed)root.dataset.horizon='procedural';
     mixer?.update(dt*.001);
@@ -318,6 +290,8 @@ export function mountJourney(root:HTMLDivElement,canvas:HTMLCanvasElement,track:
     root.dataset.orbitLap=String(Math.floor(progress));
     root.dataset.orbitPhase=p.toFixed(4);
     root.dataset.theiaTilt=theia.rotation.y.toFixed(4);
+    root.style.setProperty('--orla-yaw',(roll*-7).toFixed(2)+'deg');
+    root.style.setProperty('--orla-pitch',(tilt*5).toFixed(2)+'deg');
     let current=-1,best=.49;
     for(let i=0;i<shots.length;i++){
       const distance=i===0?Math.min(p,1-p):Math.abs(p-stops[i]);
@@ -344,14 +318,9 @@ export function mountJourney(root:HTMLDivElement,canvas:HTMLCanvasElement,track:
   return {
     skip,step:controls.step,
     home(){controls.home();},
-    replay(){controls.restart();progress=0;if(hatchReady){start();}else{eager=true;loadHatch();}},
-    hit(){const i=active-1;if(i<0||i>=plates.length||(!plates[i].visible&&!volumes[i].visible))return -1;
-      ray.setFromCamera(pointer,camera);
-      const hit=volumes[i].visible?ray.intersectObject(volumes[i],true).length:ray.intersectObject(plates[i]).length;
-      return hit?i:-1;
-    },
+    replay(){controls.restart();progress=0;start();},
     dispose(){ok=false;cancelAnimationFrame(frame);removeEventListener('resize',resize);root.removeEventListener('pointermove',point);root.removeEventListener('pointerleave',neutral);controls.dispose();canvas.removeEventListener('webglcontextlost',lost);
-      dispose(world);maps.forEach(tex=>tex.dispose());decoder.dispose();render.dispose();
+      dispose(world);decoder.dispose();render.dispose();
       if(model)mixer?.uncacheRoot(model);
     }
   };
