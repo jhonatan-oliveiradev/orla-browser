@@ -8,12 +8,12 @@ import './voyage.css';
 import './flight.css';
 
 export const metadata: Metadata = {
-  title: 'Orla Browser — Your tabs, in orbit',
+  title: 'Orla Browser — A browser with room for each project',
   description: 'A Windows browser with project workspaces, split view and native page tools. Explore the interactive demo.',
   other: { 'page-type': 'software', 'site-kind': 'software' },
   openGraph: {
-    title: 'Orla Browser — Your tabs, in orbit',
-    description: 'A Windows browser with a space for every project.',
+    title: 'Orla Browser — A browser with room for each project',
+    description: 'Organize tabs by project, compare pages side by side, and capture what’s on screen.',
     type: 'website',
     locale: 'en_US',
   },
