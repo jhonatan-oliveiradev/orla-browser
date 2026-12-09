@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
-const status = ['Surveying geometry', 'Reading surface', 'Opening the horizon'];
+const status = ['Cupola observation deck', 'Leaving the station', 'Approaching Theia Prime F'];
 
 export function Flight({children}: {children: ReactNode}) {
   const root = useRef<HTMLDivElement>(null);
@@ -25,9 +25,9 @@ export function Flight({children}: {children: ReactNode}) {
       setStill(false);
       if(reduced.matches){setOpening(false);setReady(false);return;}
       try {
-        const {createFlight}=await import('./flight-renderer');
+        const {createCupolaFlight}=await import('./cupola-renderer');
         if(!alive||version!==generation||reduced.matches)return;
-        api.current=createFlight(scope,surface,{
+        api.current=createCupolaFlight(scope,surface,{
           onOpening:setOpening,onStage:setStage,onReady:setReady,
           onLost:()=>{setReady(false);setOpening(false);},
         });
@@ -49,7 +49,7 @@ export function Flight({children}: {children: ReactNode}) {
     window.addEventListener('keydown',interrupt);
     return ()=>{alive=false;reduced.removeEventListener('change',launch);scope.removeEventListener('click',replay);window.removeEventListener('keydown',interrupt);api.current?.destroy();api.current=null;};
   },[]);
-  return <div className="flight" ref={root} data-rendered={ready} data-opening={opening}>
+  return <div className="flight flight-orbital" ref={root} data-rendered={ready} data-opening={opening}>
     <div className="flight-fallback" aria-hidden="true"><div/><svg viewBox="0 0 220 220">
       <defs>
         <radialGradient id="orla-static-accretion">
@@ -70,8 +70,7 @@ export function Flight({children}: {children: ReactNode}) {
     {children}
     {ready&&!opening&&<button type="button" className="flight-motion" aria-pressed={still} onClick={()=>{api.current?.setStill(!still);setStill(!still);}}>{still?'Resume motion':'Pause motion'}</button>}
     {opening&&<div className="flight-scan">
-      <div className="flight-scan-frame" aria-hidden="true"><i/><i/><i/><i/><span/></div>
-      <p aria-hidden="true"><span>ORLA / OPTICS</span><span>0{stage+1} &nbsp; {status[stage]}</span></p>
+      <div className="flight-opening-log" aria-hidden="true"><span>ORLA / OBSERVATION</span><strong>{status[stage]}</strong><span className="flight-opening-ticks"><i data-on={stage>=0}/><i data-on={stage>=1}/><i data-on={stage>=2}/></span></div>
       <button type="button" className="flight-skip" onClick={()=>{api.current?.skip();root.current?.querySelector<HTMLElement>('#hero-title')?.focus({preventScroll:true});}}>Skip opening <span aria-hidden="true">↵</span></button>
     </div>}
   </div>;
