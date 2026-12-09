@@ -62,6 +62,35 @@
     });
   }
 
+  async function exercisePageCapture() {
+    const dialog = get('#capture-dialog');
+    async function open(mode, description) {
+      await until('A captura não ficou disponível.', () => !get('#page-capture').disabled);
+      click('#page-capture');
+      await until('A barra de captura não abriu.', () => !get('#capture-actions').hidden);
+      click('#capture-' + mode);
+      await until(description, () => {
+        const problem = get('#capture-status').textContent;
+        if (!get('#capture-actions').hidden && problem && !get('#page-capture').disabled) throw new Error(problem);
+        return dialog.open;
+      });
+    }
+    await open('viewport', 'A captura da área visível não abriu.');
+    const preview = get('#capture-preview');
+    const height = preview.naturalHeight;
+    if (!(height > 0 && preview.naturalWidth > 0)) throw new Error('O PNG da área visível está vazio.');
+    dialog.close();
+
+    await open('full', 'A captura da página inteira não abriu.');
+    if (preview.naturalHeight <= height * 1.5) throw new Error('A captura inteira não inclui a área abaixo da dobra.');
+    dialog.close();
+
+    await open('color', 'O conta-gotas não abriu.');
+    await until('O conta-gotas não leu a cor da página.', () => get('#capture-color-value').textContent === '#3B6C9A');
+    if (get('#capture-color-copy').disabled) throw new Error('O código HEX não ficou disponível para cópia.');
+    dialog.close();
+  }
+
   async function exercisePomodoroAlarm() {
     const { event, core } = window.__TAURI__;
     const token = Date.now() + 300;
@@ -303,6 +332,7 @@
 
       click('#favorite-page');
       await until('O WebView2 não salvou o favicon real da página nos favoritos.', restoredNativeFavicon);
+      await exercisePageCapture();
 
       // Keep the checks independent so a failure in one does not mask the other.
       let findFailure;

@@ -26,6 +26,7 @@
       <button id="new-tab" class="icon" aria-label="Nova aba" title="Nova aba"><img src="assets/plus.svg" alt=""></button>
       <button id="appearance" class="icon" type="button" aria-label="Aparência" title="Aparência" aria-haspopup="dialog" aria-controls="appearance-dialog" data-static-icon="appearance"></button>
       <button id="downloads-toggle" class="icon" type="button" aria-label="Downloads" title="Downloads" aria-haspopup="dialog" aria-controls="downloads-dialog" data-static-icon="download"></button>
+      <button id="page-capture" class="icon" type="button" aria-label="Captura e conta-gotas" title="Captura e conta-gotas" aria-expanded="false" aria-controls="capture-actions" disabled data-static-icon="capture"></button>
       <button id="devtools-toggle" class="icon" type="button" aria-label="DevTools" title="DevTools (F12)" aria-expanded="false" aria-controls="devtools-panel" aria-keyshortcuts="F12 Control+Shift+I" data-static-icon="devtools"></button>
       <button id="extensions-toggle" class="icon" type="button" aria-label="Extensões" title="Extensões" aria-haspopup="dialog" aria-controls="extensions-dialog" data-static-icon="extensions"></button>
       <button id="agent" class="icon" type="button" aria-label="Agente" title="Agente" aria-haspopup="dialog" aria-controls="agent-dialog" data-static-icon="agent"></button>
@@ -78,6 +79,14 @@
           <button id="pomodoro-notice-open" type="button">Ver Pomodoro</button>
           <button id="pomodoro-notice-dismiss" type="button">Dispensar</button>
         </div>
+        <section id="capture-actions" class="capture-actions" aria-label="Ferramentas de captura" hidden>
+          <span>Capturar</span>
+          <button id="capture-viewport" type="button" data-capture-mode="viewport">Área visível</button>
+          <button id="capture-full" type="button" data-capture-mode="full">Página inteira</button>
+          <button id="capture-color" type="button" data-capture-mode="color">Conta-gotas</button>
+          <button id="capture-action-close" type="button" aria-label="Fechar ferramentas de captura">Fechar</button>
+          <p id="capture-status" role="status"></p>
+        </section>
         <form id="find-bar" role="search" aria-label="Buscar nesta página" hidden>
           <span data-static-icon="search" aria-hidden="true"></span>
           <input id="find-query" type="search" aria-label="Texto para localizar" placeholder="Buscar nesta página" maxlength="1024" autocomplete="off" spellcheck="false">
@@ -513,6 +522,28 @@
         <button class="primary" type="submit">Mover</button>
       </div>
     </form>
+  </dialog>
+  <dialog id="capture-dialog" aria-labelledby="capture-title">
+    <header class="dialog-heading">
+      <div><h2 id="capture-title">Captura</h2><p id="capture-size"></p></div>
+      <button type="button" class="icon" aria-label="Fechar captura" data-static-icon="close" data-dismiss></button>
+    </header>
+    <div class="capture-screen">
+      <img id="capture-preview" alt="Prévia PNG da página capturada" hidden>
+      <canvas id="capture-color-canvas" aria-label="Escolher um pixel na captura da aba" aria-describedby="capture-color-help" hidden></canvas>
+    </div>
+    <div id="capture-color-controls" class="capture-color-controls" hidden>
+      <span id="capture-color-swatch" aria-hidden="true"></span>
+      <output id="capture-color-value" aria-label="Cor em HEX">—</output>
+      <button id="capture-color-copy" type="button" class="primary" disabled>Copiar HEX</button>
+      <p id="capture-color-help">Clique para selecionar um pixel ou use as setas. Pressione Enter para copiar.</p>
+      <p id="capture-color-status" role="status"></p>
+    </div>
+    <footer class="capture-footer">
+      <button id="capture-save" type="button" class="primary">Baixar PNG</button>
+      <button id="capture-copy" type="button">Copiar imagem</button>
+      <p id="capture-dialog-status" role="status"></p>
+    </footer>
   </dialog>
   <dialog id="page-dialog" aria-labelledby="page-heading">
     <header class="dialog-heading">

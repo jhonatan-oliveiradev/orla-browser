@@ -808,3 +808,28 @@ dialog :is(input, select, button):focus-visible, #find-bar :is(input, button):fo
 .pomodoro-notice button { padding: 5px 9px; border: 1px solid var(--chrome-line); border-radius: 7px; }
 #pomodoro-notice-open { background: var(--active-surface); color: var(--accent); }
 #home-widgets #pomodoro[data-complete] { border-color: var(--accent); }
+
+.capture-actions:not([hidden]), .capture-color-controls:not([hidden]), .capture-footer {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 7px;
+}
+.capture-actions {
+  padding: 7px 12px; font-size: 12px; background: var(--toolbar);
+  border-bottom: 1px solid var(--chrome-line);
+}
+.capture-actions > span { color: var(--muted); margin-inline-end: 4px; }
+.capture-actions button, #capture-dialog button:not(.icon) {
+  padding: 6px 9px; border: 1px solid var(--chrome-line); border-radius: 7px;
+}
+.capture-actions button:hover, #capture-dialog button:not(.icon):hover { background: var(--hover); }
+#capture-status:not(:empty), #capture-color-help, #capture-color-status:not(:empty), #capture-dialog-status:not(:empty) {
+  flex-basis: 100%; margin: 0; color: var(--muted); font-size: 12px;
+}
+:is(#capture-status, #capture-color-status, #capture-dialog-status):empty, .capture-footer:not(:has(button:not([hidden]))) { display: none; }
+#capture-dialog { width: min(940px, calc(100vw - 36px)); max-height: 92dvh; }
+#capture-size { margin: 3px 0 0; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.capture-screen { margin-block: 12px; overflow: auto; max-block-size: min(60dvh, 650px); border-radius: 9px; background: var(--night); border: 1px solid var(--chrome-line); }
+.capture-screen :is(img, canvas):not([hidden]) { display: block; width: auto; max-width: 100%; height: auto; margin-inline: auto; }
+#capture-color-canvas { cursor: crosshair; }
+#capture-color-canvas:focus-visible { outline-offset: -2px; }
+#capture-color-swatch { width: 24px; height: 24px; flex: none; border: 1px solid var(--line); border-radius: 5px; }
+#capture-color-value { user-select: text; font: 600 14px ui-monospace, Consolas, monospace; min-width: 8ch; }

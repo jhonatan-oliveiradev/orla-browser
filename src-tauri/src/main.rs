@@ -1,6 +1,16 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 #[cfg(windows)]
+mod capture;
+#[cfg(not(windows))]
+mod capture {
+    #[tauri::command]
+    pub fn capture_page(id: u32, mode: String) -> Result<serde_json::Value, String> {
+        let _ = (id, mode);
+        Err("Capturas estão disponíveis no Windows.".into())
+    }
+}
+#[cfg(windows)]
 mod devtools;
 #[cfg(windows)]
 mod download_store;
@@ -98,6 +108,8 @@ async fn navigate_tab(
         return Err("Use um endereço HTTP ou HTTPS sem credenciais.".into());
     }
 
+    #[cfg(windows)]
+    capture::invalidate(&app, id);
     let label = tab_label(id);
     if let Some(view) = app.get_webview(&label) {
         return view.navigate(url).map_err(as_message);
@@ -166,6 +178,11 @@ async fn show_tab(
             view.set_focus().map_err(as_message)?;
         }
     }
+    #[cfg(windows)]
+    capture::set_visible(&app, id.filter(|&id| {
+        let tab = tab_label(id);
+        visible.iter().any(|(label, _)| label == &tab) && app.get_webview(&tab).is_some()
+    }));
     Ok(())
 }
 
@@ -187,6 +204,8 @@ async fn tab_action(caller: Webview, app: AppHandle, id: u32, action: String) ->
     let Some(view) = app.get_webview(&tab_label(id)) else {
         return Ok(());
     };
+    #[cfg(windows)]
+    capture::invalidate(&app, id);
     match action.as_str() {
         "back" => view.eval("history.back()"),
         "forward" => view.eval("history.forward()"),
@@ -258,10 +277,13 @@ mod smoke;
 
 fn main() {
     let app = tauri::Builder::default();
+    #[cfg(windows)]
+    let app = app.manage(capture::CaptureState::default());
     #[cfg(all(windows, debug_assertions, feature = "windows-smoke"))]
     let app = app.setup(smoke::setup);
     app.invoke_handler(tauri::generate_handler![
             navigate_tab,
+            capture::capture_page,
             show_tab,
             resize_tabs,
             tab_action,

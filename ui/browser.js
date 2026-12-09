@@ -5,6 +5,7 @@ import { duckDuckGo, externalSearch, resolveNavigation } from './address.js';
 import { planBookmarkImport, readBookmarkFile } from './bookmarks.js';
 import { initProjects } from './projects.js';
 import { initPageActions } from './page-actions.js';
+import { initPageCapture } from './page-capture.js';
 import { initDevTools } from './devtools.js';
 import { initExtensions } from './extensions.js';
 import { initFind } from './find.js';
@@ -172,12 +173,24 @@ const pageActions = initPageActions(invoke,
   (url) => schedule(() => openTab(url)),
 );
 
+const pageCapture = initPageCapture({
+  invoke,
+  open: openDialog,
+  layout: scheduleLayout,
+  align: async (id) => {
+    const panes = visiblePanes();
+    if (!panes.some(pane => pane.id === id)) throw new Error('Selecione uma aba visível para capturar.');
+    await invoke('show_tab', { id, focus: false, panes });
+  },
+});
+
 function render() {
   const tab = tabs.get(activeWorkspace.activeId);
   const page = tab.loaded && tab.url && !tab.failure ? { id: activeWorkspace.activeId, url: tab.url } : null;
   devtools.setPage(page);
   find.setPage(page);
   pageActions.set(page);
+  pageCapture.setPage(page);
   workspaceControls.renderCurrent(activeWorkspace.name);
   if (notesInput.value !== activeWorkspace.notes) notesInput.value = activeWorkspace.notes;
   if (!notesPreview.hidden && previewedNote !== notesInput.value) {
@@ -949,12 +962,17 @@ async function go(url) {
   await syncView(id);
 }
 
-function openDialog(dialog) {
-  schedule(async () => {
-    if (document.querySelector('dialog[open]')) return;
+function openDialog(dialog, canOpen = () => true) {
+  return schedule(async () => {
+    if (document.querySelector('dialog[open]') || !canOpen()) return false;
     omnibox.close();
     if (tauri) await invoke('show_tab', { id: null });
+    if (!canOpen()) {
+      await syncView();
+      return false;
+    }
     dialog.showModal();
+    return true;
   });
 }
 

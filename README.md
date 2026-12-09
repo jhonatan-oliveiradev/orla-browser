@@ -48,6 +48,7 @@ No GitHub Actions, o workflow **Windows validation** executa os testes JavaScrip
 
 ## Busca na página e extensões
 
+- **Captura e conta-gotas** (ícone de moldura na barra): escolha **Área visível** ou **Página inteira** e baixe ou copie o PNG. Em **Conta-gotas**, clique no pixel da prévia ou use as setas e copie o HEX; apenas a aba ou o painel ativo é capturado, não a área de trabalho. O Orla não envia a imagem, e fechar a prévia descarta a captura da memória da interface. Páginas muito longas podem exceder o limite de captura inteira; use a área visível nesse caso.
 - Use **Ctrl+F** para localizar texto na aba. **Enter** e **Shift+Enter** percorrem as ocorrências. **Esc** fecha a busca.
 - Em **Extensões**, selecione a pasta de uma extensão descompactada que contém `manifest.json`. É possível desativá-la, reativá-la e removê-la. Mantenha a pasta no local original.
 - O perfil WebView2 dos sites fica separado da interface do Orla. A atualização preserva os dados do Orla, mas os sites podem pedir login novamente. A instalação é por pasta. Dependendo da extensão, recursos que exigem um botão ou pop-up do Chrome podem ficar indisponíveis.
