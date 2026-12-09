@@ -14,4 +14,6 @@ Na Vercel, selecione o preset **Next.js** e configure `website` como **Root Dire
 
 Sem `ORLA_DOWNLOAD_URL`, o botão aponta para o histórico de prévias no GitHub Actions, sem prometer um instalador disponível. Configure uma URL de prévia aprovada para destacar um instalador específico. Revise o texto e o fluxo antes de um lançamento oficial.
 
-A demonstração usa dados de exemplo e três cenas na mesma janela. Pode ser explorada por abas, teclado ou em um tour iniciado pelo visitante. O tour pausa quando a janela sai da tela, a guia fica oculta ou o visitante interage com a demonstração. A abertura Horizonte e a ilustração da costa usam SVG local e CSS, sem vídeo. A abertura não atrasa o acesso às ações nem inicia o tour sozinha. A preferência por movimento reduzido remove as transições entre as cenas.
+A demonstração usa dados de exemplo e três cenas na mesma janela. Pode ser explorada por abas, teclado ou em um tour iniciado pelo visitante. O tour pausa quando a janela sai da tela, a guia fica oculta ou o visitante interage com a demonstração. A ilustração da costa usa SVG local e CSS. A abertura não atrasa o acesso às ações nem inicia o tour sozinha. A preferência por movimento reduzido remove as transições entre as cenas.
+
+A cena Maré de Vidro usa GSAP para a abertura e o desmonte/remonte do símbolo no scroll, e WebGL opcional apenas para a água. O rodapé permite repetir a abertura sem capturar a rolagem. Movimento reduzido e dispositivos sem WebGL têm a mesma navegação e demonstração.

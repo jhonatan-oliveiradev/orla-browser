@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import localFont from 'next/font/local';
 import type { ReactNode } from 'react';
 import './globals.css';
+import './tide.css';
 
 const manrope = localFont({
   src: './manrope.woff2',
@@ -11,11 +12,11 @@ const manrope = localFont({
 });
 
 export const metadata: Metadata = {
-  title: 'Orla Browser — Abra espaço para suas ideias',
+  title: 'Orla Browser — A web, em outro ritmo',
   description: 'Um navegador para Windows que reúne abas, sessões e referências em espaços de trabalho. Explore a demonstração e baixe a prévia.',
   other: { 'page-type': 'software', 'site-kind': 'software' },
   openGraph: {
-    title: 'Orla Browser — Abra espaço para suas ideias',
+    title: 'Orla Browser — A web, em outro ritmo',
     description: 'Organize abas, sessões e referências em espaços de trabalho. Experimente o Orla para Windows.',
     type: 'website',
     locale: 'pt_BR',
