@@ -52,8 +52,8 @@ export function TideExperience({ children }: { children: ReactNode }) {
       if (reduced.matches || !replay && (!!location.hash || scrollY > 15)) return;
       if (!replay) {
         try {
-          if (sessionStorage.getItem('orla-tide-v1')) return;
-          sessionStorage.setItem('orla-tide-v1', 'played');
+          if (sessionStorage.getItem('orla-orbit-v1')) return;
+          sessionStorage.setItem('orla-orbit-v1', 'played');
         } catch {}
       }
       const r = portal.getBoundingClientRect();

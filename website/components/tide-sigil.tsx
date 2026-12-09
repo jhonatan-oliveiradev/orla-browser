@@ -1,8 +1,8 @@
-const slices = [
-  'M159 27 A110 110 0 1 0 159 221 L171 201 A86 86 0 1 1 171 47 Z',
-  'M165 70 A64 64 0 1 0 165 178 L178 158 A40 40 0 1 1 178 90 Z',
-  'M188 113 H232 L246 135 H187 Z',
-];
+import { sigilSlices } from "./orbit-form";
+
+const slices = sigilSlices;
+
+
 
 export function TideSigil({ id, scene }: { id: string; scene?: 'opening' | 'closing' }) {
   return (

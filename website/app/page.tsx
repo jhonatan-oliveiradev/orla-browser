@@ -1,13 +1,19 @@
 import { ArrowDownRight, ArrowUpRight, CornerUpLeft, Download, Plus } from 'lucide-react';
-import { FeatureCatalog } from '../components/feature-catalog';
+import { OrbitScene } from '../components/orbit-scene';
 import { TideExperience } from '../components/tide-experience';
 import { TideSigil } from '../components/tide-sigil';
-import { TideWater } from '../components/tide-water';
 import { WorkspaceDemo } from '../components/workspace-demo';
 
 const repository = 'https://github.com/jhonatan-oliveiradev/orla-browser';
 const download = process.env.ORLA_DOWNLOAD_URL;
 const previews = `${repository}/actions/workflows/windows-installer.yml`;
+const records = [
+  ['Espaços de trabalho', 'Separe o que é trabalho, pesquisa e vida pessoal. Ao voltar a um espaço, suas abas continuam organizadas nele.'],
+  ['Tela dividida', 'Coloque duas páginas na mesma janela e arraste o divisor até encontrar a proporção certa.'],
+  ['Captura e cor', 'Capture uma página e copie uma cor da imagem em HEX, RGB, HSL ou OKLCH.'],
+  ['Sessões e referências', 'Reabra seu espaço de onde parou, busque referências salvas ou leve uma sessão em JSON.'],
+  ['Ferramentas de desenvolvimento', 'Inspecione uma página sem sair da janela. Extensões locais dependem da compatibilidade do WebView2.'],
+] as const;
 
 function Brand() {
   return <a href="#inicio" className="tide-brand" aria-label="Orla Browser, início">
@@ -20,6 +26,7 @@ function Brand() {
 export default function Home() {
   return (
     <TideExperience>
+      <OrbitScene />
       <a className="skip-link" href="#conteudo">Pular para o conteúdo</a>
       <header className="tide-header">
         <div className="tide-shell tide-nav">
@@ -36,54 +43,49 @@ export default function Home() {
       <main id="conteudo">
         <section className="tide-hero tide-shell" id="inicio" aria-labelledby="hero-title">
           <div className="tide-intro" data-tide-intro>
-            <p className="tide-kicker"><i /> Navegador para Windows</p>
-            <h1 id="hero-title" tabIndex={-1}>A web, em<br /> <em>outro ritmo.</em></h1>
-            <p>Um espaço pra cada projeto. Uma janela que lembra de onde você parou.</p>
-            <a className="tide-button" href="#demo">Experimentar o Orla <ArrowDownRight size={20} /></a>
+            <p className="tide-kicker"><i /> Orla / navegador para Windows</p>
+            <h1 id="hero-title" tabIndex={-1}>Suas abas,<br /><em>em órbita.</em></h1>
+            <p>Separe pesquisa, trabalho e vida pessoal. O Orla guarda o ponto de cada projeto pra você voltar quando quiser.</p>
+            <a className="tide-button" href="#demo">Entrar na demo <ArrowDownRight size={20} /></a>
           </div>
-          <figure className="tide-portal" data-tide-portal aria-label="Símbolo do Orla feito de três peças de vidro sobre a água">
-            <TideWater />
-            <div className="tide-glass" aria-hidden="true">
-              <div className="tide-topline"><span /><span /><span /><b>orla / superfície</b></div>
+          <figure className="tide-portal orbit-object" data-tide-portal data-sculpture="hero" aria-label="O símbolo do Orla em três peças de vidro">
+            <div className="orbit-rings" aria-hidden="true"><i /><i /><i /></div>
+            <div className="tide-glass orbit-fallback" aria-hidden="true">
               <TideSigil id="tide-opening-glass" scene="opening" />
-              <p>Vidro e maré <span>01</span></p>
             </div>
             <div className="tide-aperture" data-tide-opening-mark aria-hidden="true">
               <TideSigil id="tide-aperture-glass" />
             </div>
+            <span className="orbit-prompt" aria-hidden="true">＋ &nbsp; Mova o cursor</span>
           </figure>
-          <div className="tide-hero-base"><span>01 / Superfície</span><span>Role para explorar <ArrowDownRight size={14} /></span></div>
+          <div className="tide-hero-base"><span>01 / Órbita</span><span>Role para explorar <ArrowDownRight size={14} /></span></div>
         </section>
         <section className="tide-room" id="demo" aria-labelledby="demo-title">
           <div className="tide-shell">
             <div className="tide-heading">
               <div>
                 <p className="tide-kicker"><i /> 02 / Dentro do Orla</p>
-                <h2 id="demo-title">Da maré<br /><em>ao seu espaço.</em></h2>
+                <h2 id="demo-title">Ajuste <em>a janela.</em></h2>
               </div>
-              <p>Entre no Estúdio, troque para Pesquisa e compare duas páginas lado a lado. É o Orla em movimento, sem instalar nada.</p>
+              <p>Troque de espaço. Divida a tela. Arraste o divisor. O que você fizer aqui é só demonstração: não precisa instalar nada.</p>
             </div>
+            <div className="orbit-demo-label"><span>Ambiente de demonstração</span><span>01 — 03</span></div>
             <div className="tide-demo" data-tide-demo><WorkspaceDemo /></div>
           </div>
         </section>
         <section id="recursos" className="tide-index" aria-labelledby="features-title">
-          <div className="tide-shell">
-            <div className="tide-heading">
-              <div>
-                <p className="tide-kicker"><i /> 03 / Inventário</p>
-                <h2 id="features-title">O que cabe<br /><em>na mesma janela.</em></h2>
-              </div>
-              <p>Espaços, capturas, busca e ferramentas pra desenvolver. Abra cada recurso e veja o que ele faz.</p>
+          <div className="tide-shell orbit-index">
+            <div className="orbit-index-copy">
+              <p className="tide-kicker"><i /> 03 / Inventário</p>
+              <h2 id="features-title">Mais espaço,<br /><em>menos desvio.</em></h2>
+              <p>As ferramentas ficam onde você está trabalhando: na janela do Orla.</p>
             </div>
-            <FeatureCatalog />
-            <div className="faq tide-faq" id="perguntas" aria-labelledby="faq-title">
-              <h2 id="faq-title">Antes de instalar</h2>
-              <div>
-                <details><summary>Em quais sistemas o Orla funciona?<Plus size={19} /></summary><p>A prévia é para Windows x64. Se o WebView2 Runtime estiver ausente, o instalador pode baixá-lo durante a instalação.</p></details>
-                <details><summary>Onde ficam as sessões e as capturas?<Plus size={19} /></summary><p>Elas ficam no dispositivo. Você pode exportar uma sessão do Orla em JSON e reabri-la em outra instalação.</p></details>
-                <details><summary>Posso instalar extensões?<Plus size={19} /></summary><p>Escolha a pasta de uma extensão descompactada. A compatibilidade depende dos recursos disponíveis no WebView2.</p></details>
-              </div>
-            </div>
+            <ol className="orbit-records">
+              {records.map(([title, detail], index) => <li key={title}><details>
+                <summary><span aria-hidden="true">{String(index+1).padStart(2, '0')}</span>{title}<Plus size={20} /></summary>
+                <p>{detail}</p>
+              </details></li>)}
+            </ol>
           </div>
         </section>
       </main>
@@ -91,7 +93,7 @@ export default function Home() {
         <div className="tide-shell">
           <div className="tide-finale">
             <div className="tide-final-copy">
-              <p className="tide-kicker"><i /> 04 / De volta à superfície</p>
+              <p className="tide-kicker"><i /> 04 / Reentrada</p>
               <h2 id="footer-title">Até a<br /><em>próxima aba.</em></h2>
               <p>Prévia experimental para Windows x64.</p>
               <a className="tide-button" href={download ?? previews}>
@@ -99,14 +101,17 @@ export default function Home() {
               </a>
             </div>
             <div className="tide-rejoin">
-              <div className="tide-ring" aria-hidden="true"><TideSigil id="tide-closing-glass" scene="closing" /></div>
+              <div className="tide-ring orbit-object" data-sculpture="footer" aria-hidden="true">
+                <div className="orbit-rings"><i /><i /><i /></div>
+                <div className="orbit-fallback"><TideSigil id="tide-closing-glass" scene="closing" /></div>
+              </div>
               <a href="#inicio" data-tide-replay className="tide-replay"><CornerUpLeft size={17} /> Voltar ao início e rever a abertura</a>
             </div>
           </div>
           <div className="tide-colophon">
             <Brand />
             <p>Orla Browser <span>•</span> Windows x64</p>
-            <nav aria-label="Rodapé"><a href="#demo">Demo</a><a href="#perguntas">Perguntas</a><a href={repository}>GitHub <ArrowUpRight size={14} /></a></nav>
+            <nav aria-label="Rodapé"><a href="#demo">Demo</a><a href="#recursos">Recursos</a><a href={repository}>GitHub <ArrowUpRight size={14} /></a></nav>
           </div>
         </div>
       </footer>
