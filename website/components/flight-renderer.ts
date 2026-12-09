@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { horizonGLSL } from './event-horizon-glsl';
 import { instrument, machinedMaterials, objective, scanGeometry } from './flight-models';
 
 type Hooks={onOpening(value:boolean):void;onStage(value:number):void;onReady(value:boolean):void;onLost():void};
@@ -28,14 +29,15 @@ float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453123);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
 float fractal(vec2 p){return .54*noise(p)+.25*noise(p*2.07)+.13*noise(p*4.01)+.057*noise(p*8.2);}
 float stars(vec2 p,float density,float offset){vec2 c=p*density;float h=hash(floor(c)+offset);vec2 q=fract(c)-vec2(.18+.63*h,.2+.6*fract(h*19.));return smoothstep(.12+.08*h,.018,length(q))*smoothstep(.951,1.,h);}
+${horizonGLSL}
 void main(){
  vec2 uv=v, p=(v-.5)*vec2(res.x/res.y,1.);
  float dust=fractal(p*5.+drift*.27+vec2(0,4));
  vec3 c=vec3(.023,.038,.054)+vec3(.018,.030,.033)*dust;
  c+=vec3(.61,.76,.74)*stars((p+drift*.03),105.,10.)*.45*reveal;
  c+=vec3(.92,.78,.57)*stars((p+drift*.045),43.,22.)*.38*reveal;
- float horizon=.185+.055*drift.y-.22*pow(uv.x-.60,2.);
- float h=uv.y-horizon;
+ float terrainLimb=.185+.055*drift.y-.22*pow(uv.x-.60,2.);
+ float h=uv.y-terrainLimb;
  float glow=exp(-max(h,0.)*49.)*smoothstep(-.021,.014,h);
  c+=reveal*glow*(.09+smoothstep(.24,.99,uv.x)*.46)*vec3(.34,.50,.53);
  vec2 tx=vec2(p.x*10.+drift.x*.9,p.y*25.+drift.y*.4);
@@ -45,6 +47,7 @@ void main(){
  vec3 rock=vec3(.028,.043,.046)+vec3(.095,.111,.102)*(.26+r*.47+relief*.75)*basin;
  rock+=vec3(.18,.15,.099)*pow(max(0.,relief+.44),2.)*smoothstep(.26,1.,uv.x);
  c=mix(c,rock,(1.-smoothstep(-.003,.003,h))*reveal);
+ c=orlaHorizon(c,v);
  c*=1.-.54*pow(min(1.,length((v-.5)*vec2(1.25,.85))),1.4);
  c+=(hash(gl_FragCoord.xy)-.5)*.015;
  gl_FragColor=vec4(c,1.);
@@ -58,6 +61,7 @@ export function createFlight(root:HTMLDivElement,canvas:HTMLCanvasElement,hooks:
   const scene=new T.Scene(), camera=new T.PerspectiveCamera(43,1,.05,150);
   const sky=new T.Scene();const flat=new T.Camera();
   const skyMat=new T.ShaderMaterial({...skyShader,depthTest:false,depthWrite:false,uniforms:{
+    horizon:{value:new T.Vector4(.73,.57,0,0)},orbit:{value:0},lowDetail:{value:0},
     res:{value:new T.Vector2(1,1)},drift:{value:new T.Vector2()},reveal:{value:0},time:{value:0},
   }});
   sky.add(new T.Mesh(new T.PlaneGeometry(2,2),skyMat));
@@ -81,8 +85,8 @@ export function createFlight(root:HTMLDivElement,canvas:HTMLCanvasElement,hooks:
   const motion=new T.Vector2();
   let scrollStops:number[]=[], mobile=false,target=0,current=0, raf=0, opening=false,started=0,tick=0,phase=-1,alive=true,paused=false,rendered=false;
   let last=0, resume=0;
-  const D=3.15;
-  const pos=new T.Vector3(), look=new T.Vector3();
+  const D=4.10;
+  const pos=new T.Vector3(), look=new T.Vector3(), optic=new T.Vector3();
   const resize=()=>{
     mobile=innerWidth<720;
     const w=innerWidth,h=innerHeight;
@@ -114,7 +118,9 @@ export function createFlight(root:HTMLDivElement,canvas:HTMLCanvasElement,hooks:
     if(!paused)tick+=dt;
     if(opening&&!started)started=now;
     const t=opening?(now-started)/1000:D;
-    const q=opening?ramp(1.60,3.03,t):1;
+    const q=opening?ramp(1.64,3.65,t):1;
+    const aperture=ramp(2.32,3.79,t);
+    const encounter=1-ramp(.30,.89,current);
     const body=ramp(1.39,2.26,t);
     if(opening){
       root.style.setProperty("--scan-progress", String(1-ramp(.04,1.44,t)));
@@ -132,12 +138,14 @@ export function createFlight(root:HTMLDivElement,canvas:HTMLCanvasElement,hooks:
       const o=objects[j];o.visible=Math.abs(j-current)<1.17&&(j!==7||current>6.48);
       o.position.x=u*(j%2===0?1:.90);
       o.scale.setScalar(mobile&&(j===0||j===7)?.73:1);
+      if(j===1){o.visible=o.visible&&current>.52;o.scale.multiplyScalar(.45+.55*ramp(.52,.88,current));}
       o.position.y=offsets[j]+y;
       o.rotation.set(-.13+(paused?0:Math.sin(tick*.55+j)*.045),-.29+(paused?0:Math.sin(tick*.38+j)*.10),.07*Math.sin(j+1));
       if(j===0){o.position.x*=q;o.position.y*=q;o.rotation.y=-.35+(q*.13)+(paused?0:Math.sin(tick*.38)*.08);}
     }
-    head.model.visible=body>.003;
-    head.model.scale.setScalar(.970+body*.03);
+    head.model.visible=body>.003&&aperture<.975;
+    head.model.scale.setScalar((.970+body*.03)*(1-aperture*.79));
+    head.model.rotation.z=aperture*.37;
     // Both passes are derived from the same topology. The material resolves from shadow under the scanning line.
     lines.visible=opening&&t<2.72;
     scanMat.uniforms.draw.value=ramp(.04,1.37,t)*1.22;
@@ -153,6 +161,15 @@ export function createFlight(root:HTMLDivElement,canvas:HTMLCanvasElement,hooks:
     camera.position.copy(pos);
     look.set(f*.46,(mobile?-.28:.04)+yy,-current*16-.74);
     camera.lookAt(look);
+    camera.updateMatrixWorld(true);
+    optic.copy(frame.position).project(camera);
+    const sweep=ramp(.04,.77,current);
+    const aim=ramp(.03,.45,current);
+    const hx=T.MathUtils.lerp(T.MathUtils.clamp(.5+optic.x*.5,.34,.83),mobile?.56:.82,aim);
+    const hy=T.MathUtils.lerp(T.MathUtils.clamp(.5+optic.y*.5,.47,.77),mobile?.71:.61,aim);
+    skyMat.uniforms.horizon.value.set(hx,hy,aperture*encounter,sweep);
+    skyMat.uniforms.orbit.value=tick*.42;
+    skyMat.uniforms.lowDetail.value=mobile?1:0;
     skyMat.uniforms.reveal.value=.10+q*.90;
     skyMat.uniforms.drift.value.set(-current*.37+(paused?0:motion.x*.21),current*.047+(paused?0:-motion.y*.12));
     R.clear();R.render(sky,flat);R.clearDepth();R.render(scene,camera);
