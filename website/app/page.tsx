@@ -1,10 +1,11 @@
 import { ArrowDown, ArrowUpRight, Download, Plus } from 'lucide-react';
 import { FeatureCatalog } from '../components/feature-catalog';
-import { HeroChart } from '../components/hero-chart';
+import { HorizonScene } from '../components/horizon-scene';
 import { WorkspaceDemo } from '../components/workspace-demo';
 
 const repository = 'https://github.com/jhonatan-oliveiradev/orla-browser';
-const download = process.env.ORLA_DOWNLOAD_URL ?? `${repository}/actions/runs/44924488746/artifacts/14714723280`;
+const download = process.env.ORLA_DOWNLOAD_URL;
+const previews = `${repository}/actions/workflows/windows-installer.yml`;
 
 function Mark() {
   return <svg viewBox="0 0 40 40" fill="none" aria-hidden="true" className="brand-mark">
@@ -26,28 +27,28 @@ export default function Home() {
           <nav aria-label="Navegação principal" className="nav-links flex items-center">
             <a href="#demo">Demonstração</a><a href="#recursos">Recursos</a>
           </nav>
-          <a href="#baixar" className="header-cta inline-flex items-center gap-2">Baixar <Download size={15} /></a>
+          <a href="#baixar" className="header-cta inline-flex items-center gap-2">Prévia <Download size={15} /></a>
         </div>
       </header>
       <main id="conteudo">
-        <section className="hero" aria-labelledby="hero-title" data-enter>
-          <HeroChart />
-          <div className="shell hero-content">
-            <span className="hero-wordmark" aria-hidden="true">ORLA<span>.</span></span>
-            <h1 id="hero-title">Um navegador para<br /> quem trabalha por projeto.</h1>
-            <p>Reúna abas, notas e referências em espaços que você pode retomar quando precisar.</p>
-            <div className="hero-actions">
-              <a className="primary-button inline-flex items-center gap-2" href="#baixar"><Download size={17} /> Baixar para Windows</a>
-              <a className="demo-link inline-flex items-center gap-2" href="#demo">Testar o Orla <ArrowDown size={15} /></a>
+        <section className="horizon" aria-labelledby="hero-title">
+          <HorizonScene />
+          <div className="shell horizon-intro">
+            <p className="horizon-kicker"><span /> Orla Browser <span className="horizon-kicker-rule" /> Windows x64</p>
+            <h1 id="hero-title">Menos ruído.<br /><em>Mais espaço pra navegar.</em></h1>
+            <p className="horizon-description">Um navegador que organiza suas abas por projeto e guarda o ponto de onde você parou.</p>
+            <div className="horizon-actions">
+              <a className="primary-button inline-flex items-center gap-2" href="#demo">Experimentar a demo <ArrowDown size={16} /></a>
+              <a className="demo-link inline-flex items-center gap-2" href="#baixar">Conhecer a prévia <ArrowUpRight size={15} /></a>
             </div>
-            <p className="hero-label"><span /> Prévia para Windows x64</p>
           </div>
-        </section>
-        <section className="product" id="demo" aria-labelledby="demo-title">
-          <div className="shell">
-            <div className="section-heading">
-              <h2 id="demo-title">Um lugar para<br /> cada <em>projeto.</em></h2>
-              <p>Experimente com as abas de um estúdio. Troque de espaço, abra duas páginas lado a lado ou encontre uma referência salva.</p>
+          <div className="shell horizon-demo" id="demo">
+            <div className="horizon-demo-heading">
+              <div>
+                <p className="horizon-index"><span /> 01 / Em ação</p>
+                <h2>Um espaço para cada projeto.</h2>
+              </div>
+              <p>Troque de espaço, abra duas páginas lado a lado ou faça uma captura. É uma demonstração, sem instalar nada.</p>
             </div>
             <WorkspaceDemo />
           </div>
@@ -69,9 +70,13 @@ export default function Home() {
               <h2 id="install-title">Abra seu<br />primeiro espaço.</h2>
             </div>
             <div className="install-action">
-              <a className="primary-button inline-flex items-center gap-2.5" href={download}><Download size={18} /> Baixar para Windows</a>
-              <p>Entre no GitHub para baixar o ZIP. Extraia os arquivos e execute o instalador.</p>
-              <a className="inline-flex items-center gap-1.5" href={`${repository}/actions`}>Ver compilações <ArrowUpRight size={15} /></a>
+              <a className="primary-button inline-flex items-center gap-2.5" href={download ?? previews}>
+                {download ? <Download size={18} /> : <ArrowUpRight size={18} />}
+                {download ? 'Baixar prévia para Windows' : 'Ver prévias no GitHub'}
+              </a>
+              <p>{download
+                ? 'Versão de avaliação para Windows x64, não é o lançamento oficial.'
+                : 'As prévias são experimentais. O lançamento oficial ainda não está disponível.'}</p>
             </div>
           </div>
         </section>

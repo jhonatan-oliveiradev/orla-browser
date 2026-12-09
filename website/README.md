@@ -12,6 +12,6 @@ Acesse http://localhost:3000. Para validar a compilação de produção, execute
 
 Na Vercel, selecione o preset **Next.js** e configure `website` como **Root Directory**. Use Node.js 22 ou posterior. A página não depende de banco de dados nem de credenciais.
 
-O botão usa o artefato de prévia do Windows x64 no GitHub Actions. Configure `ORLA_DOWNLOAD_URL` e revise as instruções da página quando houver um instalador de distribuição pública.
+Sem `ORLA_DOWNLOAD_URL`, o botão aponta para o histórico de prévias no GitHub Actions, sem prometer um instalador disponível. Configure uma URL de prévia aprovada para destacar um instalador específico. Revise o texto e o fluxo antes de um lançamento oficial.
 
-A demonstração usa dados de exemplo e três cenas na mesma janela. Pode ser explorada por abas, teclado ou em um tour iniciado pelo visitante. O tour pausa quando a janela sai da tela, a guia fica oculta ou o visitante interage com a demonstração. A ilustração da costa é um SVG local. A preferência por movimento reduzido remove as transições entre as cenas.
+A demonstração usa dados de exemplo e três cenas na mesma janela. Pode ser explorada por abas, teclado ou em um tour iniciado pelo visitante. O tour pausa quando a janela sai da tela, a guia fica oculta ou o visitante interage com a demonstração. A abertura Horizonte e a ilustração da costa usam SVG local e CSS, sem vídeo. A abertura não atrasa o acesso às ações nem inicia o tour sozinha. A preferência por movimento reduzido remove as transições entre as cenas.
