@@ -1,23 +1,8 @@
 'use client';
 
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
-import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { fieldNotes, OrlaFeatureScene } from './orla-feature-scenes';
-
-const endings = ['each project.', 'a second page.', 'your open tabs.'];
-const threshold = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
-
-const MotionContext = createContext({ paused: false, toggle: () => {} });
-
-export function DeskMotion({ children }: { children: ReactNode }) {
-  const [paused, setPaused] = useState(false);
-  return <MotionContext.Provider value={{ paused, toggle: () => setPaused((value) => !value) }}>{children}</MotionContext.Provider>;
-}
-
-export function DeskMotionToggle() {
-  const { paused, toggle } = useContext(MotionContext);
-  return <button className="desk-motion-toggle" type="button" onClick={toggle} aria-label={paused ? 'Resume ambient motion' : 'Pause ambient motion'} title={paused ? 'Resume ambient motion' : 'Pause ambient motion'}>{paused ? <Play size={15} /> : <Pause size={15} />}</button>;
-}
 
 export function DeskMobileMenu({ links }: { links: ReadonlyArray<readonly [string, string]> }) {
   const menu = useRef<HTMLDetailsElement>(null);
@@ -32,103 +17,6 @@ export function DeskMobileMenu({ links }: { links: ReadonlyArray<readonly [strin
       <a key={href} href={href} onClick={() => { if (menu.current) menu.current.open = false; }}>{label}</a>
     )}</nav>
   </details>;
-}
-
-export function DeskHeadline() {
-  const { paused } = useContext(MotionContext);
-  const [slide, setSlide] = useState(0);
-  const line = useRef<HTMLSpanElement>(null);
-
-  useEffect(() => {
-    if (paused) return;
-    const mq = matchMedia('(prefers-reduced-motion: reduce)');
-    let visible = true;
-    const observer = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; });
-    if (line.current) observer.observe(line.current);
-    const timer = window.setInterval(() => {
-      if (visible && !document.hidden && !mq.matches) setSlide((value) => (value + 1) % endings.length);
-    }, 3500);
-    return () => { window.clearInterval(timer); observer.disconnect(); };
-  }, [paused]);
-
-  return <h1 id="desk-title">
-    <span className="desk-sr">A browser with room for each project.</span>
-    <span aria-hidden="true" className="desk-title-line">A browser with room</span>
-    <span aria-hidden="true" className="desk-title-slot" ref={line}>
-      <span key={slide} className="desk-title-line desk-title-change">for {endings[slide]}<i /></span>
-    </span>
-  </h1>;
-}
-
-export function DeskField({ variant = 'hero' }: { variant?: 'hero' | 'download' }) {
-  const ref = useRef<HTMLCanvasElement>(null);
-  const { paused } = useContext(MotionContext);
-
-  useEffect(() => {
-    const canvas = ref.current;
-    const ctx = canvas?.getContext('2d', { alpha: true });
-    if (!canvas || !ctx) return;
-    const motion = matchMedia('(prefers-reduced-motion: reduce)');
-    let frame = 0, time = -100, inView = false, width = 1, height = 1;
-    let image = ctx.createImageData(1, 1);
-
-    function draw(now: number) {
-      const t = motion.matches ? 0 : now * .00025;
-      const pixels = image.data;
-      for (let x = 0; x < width; x++) {
-        const u = x / width;
-        const bend = .23 + .14 * Math.sin(4.5 * u + t) + .07 * Math.cos(9 * u - t);
-        const phase = 4 * Math.sin(5 * u - t);
-        for (let y = 0; y < height; y++) {
-          const v = y / height;
-          const fold = Math.exp(-Math.pow((v - bend) / .24, 2));
-          const band = .45 + .55 * Math.cos(27 * (v - bend) + phase);
-          const edge = Math.max(0, 1 - Math.hypot((u - .7) * 1.15, (v - .28) * 1.35));
-          const level = Math.max(0, Math.min(1, fold * band * edge * (variant === 'hero' ? .87 : .48)));
-          const i = (y * width + x) * 4;
-          pixels[i] = 80; pixels[i + 1] = 141; pixels[i + 2] = 150;
-          pixels[i + 3] = level * 16 > threshold[(y & 3) * 4 + (x & 3)] + .45 ? Math.round(230 * level) : 0;
-        }
-      }
-      ctx!.putImageData(image, 0, 0);
-    }
-
-    function schedule() {
-      if (!frame && inView && !document.hidden && !motion.matches && !paused) frame = requestAnimationFrame(tick);
-    }
-    function tick(now: number) {
-      frame = 0;
-      if (!inView || document.hidden || motion.matches || paused) return;
-      if (now - time >= 48) { draw(now); time = now; }
-      schedule();
-    }
-    function resize() {
-      width = canvas!.width = Math.min(420, Math.max(1, Math.round(canvas!.clientWidth / 4)));
-      height = canvas!.height = Math.min(240, Math.max(1, Math.round(canvas!.clientHeight / 4)));
-      image = ctx!.createImageData(width, height);
-      draw(performance.now());
-    }
-    const size = new ResizeObserver(resize);
-    size.observe(canvas);
-    const intersection = new IntersectionObserver(([entry]) => {
-      inView = entry.isIntersecting;
-      if (!inView) { cancelAnimationFrame(frame); frame = 0; }
-      else schedule();
-    });
-    intersection.observe(canvas);
-    function sync() { cancelAnimationFrame(frame); frame = 0; if (inView && !document.hidden) { draw(performance.now()); schedule(); } }
-    motion.addEventListener('change', sync);
-    document.addEventListener('visibilitychange', sync);
-    resize();
-    return () => {
-      cancelAnimationFrame(frame);
-      intersection.disconnect(); size.disconnect();
-      motion.removeEventListener('change', sync);
-      document.removeEventListener('visibilitychange', sync);
-    };
-  }, [variant, paused]);
-
-  return <canvas className="desk-field" aria-hidden="true" ref={ref} />;
 }
 
 export function DeskTour() {

@@ -25,14 +25,6 @@
 .desk-release span:first-child{background:var(--desk-paper);color:#0b0e0f;padding:4px 7px}
 .desk h1,.desk h2,.desk h3{margin:0;font-weight:600;letter-spacing:-.057em}
 .desk h1{margin-top:72px;font-size:clamp(46px,7.15vw,108px);line-height:.95;text-wrap:balance}
-.desk-title-line,.desk-title-slot{display:block}
-.desk-title-slot{display:grid;align-items:start}
-.desk-title-slot::after{content:'for your open tabs.';visibility:hidden;grid-area:1/1}
-.desk-title-slot .desk-title-line{grid-area:1/1}
-.desk-title-line{animation:desk-enter .85s cubic-bezier(.2,.79,.2,1) both}
-.desk-title-change{animation-duration:.52s}
-.desk-title-change i{display:inline-block;height:.62em;width:2px;margin-left:.1em;background:#9ec2c4;opacity:.8}
-@keyframes desk-enter{from{opacity:0;transform:translateY(.18em);clip-path:inset(0 0 60%)}to{opacity:1;transform:none;clip-path:inset(0)}}
 .desk-hero-bottom{margin-top:40px;display:flex;justify-content:space-between;align-items:flex-end;gap:24px}
 .desk-hero-bottom p{color:var(--desk-muted);font-size:clamp(17px,1.4vw,21px);max-width:39ch;line-height:1.45}
 .desk-hero-actions{gap:9px}
@@ -94,11 +86,8 @@
 .desk-footer nav a{display:flex;align-items:center;gap:4px}
 @media(max-width:900px){.desk-tour{grid-template-columns:minmax(0,1fr);gap:16px}.desk-stage{position:relative;top:auto}.desk-steps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px}.desk-steps li{min-height:99px}.desk-stage-bottom>div button{width:45px;height:44px}}
 @media(max-width:680px){.desk-header nav,.desk-header-github{display:none}.desk-hero-stage{min-height:max(530px,calc(100svh - 192px))}.desk-hero-inner{padding-block:22px 29px}.desk h1{font-size:clamp(38px,10.1vw,65px);margin-top:55px}.desk-hero-bottom{flex-direction:column;align-items:stretch;margin-top:24px;gap:19px}.desk-hero-actions .desk-button{flex:1;padding-inline:9px}.desk-data{grid-template-columns:1fr 1fr}.desk-data div{padding:12px 13px}.desk-data div:nth-child(3){padding-left:0;border-left:0}.desk-data div:nth-child(n+3){border-top:1px solid var(--desk-rule)}.desk-section-head,.desk-faq,.desk-use-grid{grid-template-columns:1fr}.desk-section-head>p{justify-self:start;text-align:left}.desk-use-grid article{min-height:0}.desk-use-grid article+article{border-left:0;border-top:1px solid var(--desk-rule)}.desk-use-grid article div{margin-bottom:21px}.desk-download-card{align-items:flex-start;flex-direction:column}.desk-plate .orla-instrument{margin:12px 9px}.desk-plate .orla-model-frame{min-height:172px}.desk-steps button{grid-template-columns:19px 1fr;gap:7px}.desk-steps button span span{font-size:13px}.desk-footer nav{gap:13px}.desk-footer nav a{font-size:12px}}
-@media(prefers-reduced-motion:reduce){.desk-title-line,.desk-title-change{animation:none}.desk *{scroll-behavior:auto!important}}
+@media(prefers-reduced-motion:reduce){.desk *{scroll-behavior:auto!important}}
 
-.desk-motion-toggle{margin-left:auto;display:grid;place-items:center;width:34px;height:34px;border:1px solid #39494a;background:#080b0caa;color:#bdced0;border-radius:3px}
-.desk-motion-toggle:hover{background:#1d2a2c}
-@media(prefers-reduced-motion:reduce){.desk-motion-toggle{display:none}}
 
 .desk-mobile-nav{display:none;position:relative}
 @media(max-width:680px){
