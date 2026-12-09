@@ -74,7 +74,7 @@ export default function Home() {
             <div className="tide-final-copy">
               <p className="tide-kicker"><i /> 04 / Re-entry</p>
               <h2 id="footer-title">See you in<br /><em>the next tab.</em></h2>
-              <p>Get the preview experimental para Windows x64.</p>
+              <p>Experimental preview for Windows x64.</p>
               <a className="tide-button" href={download ?? previews}>
                 {download ? <><Download size={19} /> Download preview</> : <>View previews on GitHub <ArrowUpRight size={18} /></>}
               </a>

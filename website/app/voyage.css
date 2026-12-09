@@ -110,3 +110,5 @@
 .voyage-colors output { font:10px ui-monospace,monospace; letter-spacing:.1em; color:var(--scene-color); }
 
 .tide-site[data-opening] { overflow-anchor:none; }
+
+[data-sculpture-ready] .orbit-fallback { visibility:hidden; }
