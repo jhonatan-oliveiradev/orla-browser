@@ -109,3 +109,63 @@ html:has(.journey[data-enhanced=true]){overflow:hidden;overscroll-behavior:none}
   .journey-hud .journey-pilots button{min-width:36px;min-height:36px}
   .journey-instruments a{max-width:12ch;line-height:1.25}
 }
+
+/* Flight deck art direction: cool metal and readable, editorial instrument panels. */
+.journey{--j-hot:#bad9ed;--j-display:"IBM Plex Sans",system-ui,sans-serif;--j-reading:"IBM Plex Sans",system-ui,sans-serif;--j-gutter:clamp(22px,4.9vw,80px)}
+.journey a.journey-logo{font:600 clamp(30px,4vw,52px)/.95 var(--j-display);letter-spacing:-.08em;text-shadow:none}
+.journey-header p{color:#c4cfdf;margin-top:8px}
+.journey-manifest{text-transform:none;letter-spacing:0}.journey-manifest b{color:var(--j-hot);font-size:11px;letter-spacing:.11em;text-transform:uppercase}
+.journey-manifest a{text-decoration:underline;text-underline-offset:4px;margin-left:8px}
+.journey-hero h1,.journey-cta h2{font:600 clamp(54px,7.25vw,119px)/.86 var(--j-display);letter-spacing:-.085em;text-transform:none;text-shadow:0 3px 32px #020710c2}
+.journey-hero h1 em,.journey-cta h2 em{color:var(--j-hot)}
+.journey[data-enhanced=true] .journey-hero h1{bottom:24%;max-width:calc(100% - 2 * var(--j-gutter))}
+.journey[data-enhanced=true] .journey-hero::before,.journey[data-enhanced=true] .journey-end::before{background:linear-gradient(90deg,#03050adc,transparent 72%)}
+.journey-hero h1>span{padding-bottom:.12em;margin-bottom:-.12em}
+.journey[data-enhanced=true] .journey-scroll{bottom:76px}
+.journey[data-enhanced=true] .journey-station::before{background:linear-gradient(90deg,#03050aeb 6%,#03050a9a 46%,transparent 95%),linear-gradient(0deg,#03050ae0,transparent 18%)}
+.orla-chapter{max-width:35em}.journey .orla-chapter .journey-coordinate{font:600 clamp(30px,4.8vw,71px)/.92 var(--j-display);letter-spacing:-.07em;text-transform:none;border:0;padding:0}
+.journey .orla-chapter .journey-coordinate small{font:400 11px/1.5 var(--j-hud);letter-spacing:.13em;color:#bad9ed;text-transform:uppercase;margin:0 0 14px}
+.journey .orla-chapter .journey-caption{font:400 clamp(15px,1.55vw,21px)/1.43 var(--j-reading);letter-spacing:0;background:none;padding:0;text-shadow:none;max-width:30ch;text-align:left}
+.journey .orla-chapter .journey-explore{margin-top:19px;background:none;border:0;border-bottom:1px solid #b5cbe0bb;padding:0 0 6px;color:#d3e4f1;text-transform:none;font:600 15px/1.2 var(--j-reading);letter-spacing:0}
+.journey .orla-chapter .journey-explore span{margin-left:8px}
+.journey[data-enhanced=true] .orla-chapter{position:absolute;left:var(--j-gutter);top:50%;transform:translateY(-50%);width:min(35vw,31rem)}
+.journey[data-enhanced=true] .orla-chapter :is(.journey-coordinate,.journey-caption,.journey-explore){position:static;transform:none;width:auto}
+.orla-instrument{margin-top:20px;max-width:54rem;perspective:1050px;pointer-events:none}
+.journey[data-enhanced=true] .orla-instrument{position:absolute;top:50%;right:var(--j-gutter);width:min(51vw,58rem);transform:translateY(-50%) rotateY(var(--orla-yaw,0deg)) rotateX(var(--orla-pitch,0deg));margin:0}
+.orla-model-frame{container-type:inline-size;background:#09121c;border:1px solid #46627d;box-shadow:0 0 0 6px #48759915,0 20px 100px #03060ac9;overflow:hidden;color:#e3edf8;font:400 clamp(10px,1.2vw,15px)/1.3 var(--j-reading);letter-spacing:0}
+.orla-model-chrome{height:42px;display:flex;align-items:center;gap:10px;justify-content:space-between;background:#111f2c;border-bottom:1px solid #32495d;padding:0 11px}
+.orla-model-chrome strong{font:600 22px/.9 var(--j-display);letter-spacing:-.08em}.orla-model-chrome>span{flex:1;padding:4px 10px;background:#172835;color:#c2d0dc;font:400 10px/1.3 var(--j-hud);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.orla-model-chrome i{font-size:7px;color:#9fb5c9;font-style:normal;white-space:nowrap}
+.orla-model-content{padding:clamp(13px,3cqw,25px);min-height:clamp(132px,34cqw,298px)}
+.orla-model-content small{color:#a0bdd3;font:400 clamp(8px,1.3cqw,12px)/1.3 var(--j-hud);letter-spacing:.06em}
+.orla-model-content h3{font:600 clamp(20px,5.4cqw,51px)/1 var(--j-display);margin:6px 0 12px;letter-spacing:-.055em}
+.orla-model-split,.orla-demo-divider,.orla-dev-preview{display:grid;grid-template-columns:31% 1fr;gap:4cqw}
+.orla-model-split aside,.orla-demo-divider section:first-child,.orla-dev-preview section:first-child{border-right:1px solid #42627c5b;padding-right:12px}
+.orla-model-split aside div{padding:6px 0}.orla-model-row{padding:7px 0;border-top:1px solid #283e51;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.orla-model-row kbd,.orla-search-preview kbd{color:#acceea;font-size:10px;white-space:nowrap}
+.orla-demo-divider{grid-template-columns:minmax(0,var(--split,59%)) minmax(0,1fr)}
+.orla-demo-art{height:clamp(39px,12cqw,110px);margin:9px 0;background:repeating-linear-gradient(90deg,#486985 0 1px,transparent 1px 20%),linear-gradient(125deg,#1e3b52,#adc4d6)}
+.orla-demo-alt{background:linear-gradient(135deg,#192d45 0 45%,#94b9d9 46% 49%,#365772 50% 100%)}
+.orla-model-swatches{display:flex;gap:1cqw;margin:.6em 0}.orla-model-swatches div{height:clamp(28px,13cqw,101px);flex:1}
+.orla-model-chip,.orla-search-preview{background:#152936;padding:6px 8px;margin:6px 0;display:flex;align-items:center;gap:8px;border:1px solid #42627c}
+.orla-model-chip span,.orla-search-preview kbd{margin-left:auto}.orla-search-preview span:nth-child(2){font-size:clamp(15px,3cqw,24px)}
+.orla-dev-preview{grid-template-columns:47% 1fr}.orla-dev-preview pre{color:#b4d5e1;margin:8px 0;font:400 clamp(8px,1.8cqw,14px)/1.4 var(--j-hud)}
+.journey-hud .journey-instruments button{min-width:31px;min-height:31px;border:1px solid #45627b;color:#dbe8f2}
+@media(prefers-reduced-motion:no-preference){
+  .journey[data-enhanced=true] .journey-station[data-copy-in] .orla-chapter :is(.journey-coordinate,.journey-explore,.journey-caption){animation:journey-type-in .45s cubic-bezier(.16,.8,.25,1) backwards}
+  .journey[data-enhanced=true] .journey-station[data-copy-in] .orla-chapter .journey-caption{animation-delay:70ms}
+}
+@media(max-width:700px){
+  .journey-hero h1,.journey-cta h2{font-size:clamp(43px,12.3vw,78px)}
+  .journey[data-enhanced=true] .journey-hero h1{bottom:27%}
+  .journey[data-enhanced=true] .orla-chapter{top:15%;width:calc(100% - 2 * var(--j-gutter));transform:none}
+  .journey .orla-chapter .journey-coordinate{font-size:clamp(34px,10vw,51px)}
+  .journey .orla-chapter .journey-explore{margin-top:12px}
+  .journey[data-enhanced=true] .orla-instrument{width:calc(100% - 2 * var(--j-gutter));top:65%}
+}
+@media(max-height:560px) and (orientation:landscape){
+  .journey .orla-chapter .journey-coordinate{font-size:clamp(29px,6.5vh,53px)}
+  .journey[data-enhanced=true] .journey-scroll{bottom:65px}
+}
+.journey[data-enhanced=true] .journey-hud{background:linear-gradient(0deg,#03050aed,#03050a93 70%,transparent)}
+.journey[data-enhanced=true] .journey-hud :is(a,button,.journey-pilots span){color:#dceaf6}
