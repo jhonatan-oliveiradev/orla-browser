@@ -111,7 +111,7 @@ export function OrbitalJourney({preview,downloadable}:{preview:string;downloadab
         <span>Orla / {labels[active]}</span>
         <button type="button" aria-label="Next stop" onClick={()=>scene.current?.step(1)}>→</button>
       </nav>
-      <div className="journey-instruments"><button type="button" onClick={replay} title="Replay opening" aria-label="Replay opening">↺</button><a href="/?view=static">Read without motion</a><span className="journey-z" aria-hidden>Z 030.00</span></div>
+      <div className="journey-instruments"><button type="button" onClick={replay} title="Replay opening" aria-label="Replay opening">↺</button><a href="?view=static">Read without motion</a><span className="journey-z" aria-hidden>Z 030.00</span></div>
     </footer>
     <dialog className="journey-drawer" ref={modal} onClose={()=>setPanel(null)} onClick={e=>{if(e.target===modal.current)modal.current.close();}} aria-labelledby="journey-panel-title">
       <form method="dialog"><button className="journey-close" autoFocus>Close ×</button></form>
