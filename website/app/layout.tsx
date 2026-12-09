@@ -5,6 +5,7 @@ import './globals.css';
 import './tide.css';
 import './orbit.css';
 import './voyage.css';
+import './flight.css';
 
 export const metadata: Metadata = {
   title: 'Orla Browser — Your tabs, in orbit',

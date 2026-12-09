@@ -1,99 +1,62 @@
-import { ArrowDownRight, ArrowUpRight, CornerUpLeft, Download } from 'lucide-react';
-import { OrbitVoyage } from '../components/orbit-voyage';
-import { OrbitScene } from '../components/orbit-scene';
-import { TideExperience } from '../components/tide-experience';
-import { TideSigil } from '../components/tide-sigil';
+import { ArrowDownRight, ArrowUpRight, CornerUpLeft } from 'lucide-react';
+import { Flight } from '../components/flight';
 import { WorkspaceDemo } from '../components/workspace-demo';
 
-const repository = 'https://github.com/jhonatan-oliveiradev/orla-browser';
+const project = 'https://github.com/jhonatan-oliveiradev/orla-browser';
 const download = process.env.ORLA_DOWNLOAD_URL;
-const previews = `${repository}/actions/workflows/windows-installer.yml`;
-function Brand() {
-  return <a href="#inicio" className="tide-brand" aria-label="Orla Browser, home">
-    <svg viewBox="0 0 40 40" fill="none" aria-hidden="true">
-      <path d="M26.9 6.35a15.2 15.2 0 1 0 .2 27.2M24.9 12a9.6 9.6 0 1 0 .2 15.8M29 20h7.1" stroke="currentColor" strokeWidth="2.9" strokeLinecap="round" />
-    </svg><span>orla.</span>
-  </a>;
-}
-
+const preview = download ?? project + '/actions/workflows/windows-installer.yml';
+const chapters = [
+  ['Workspaces', 'Keep the tabs for each project together. Pick up where you left off.'],
+  ['Split view', 'Put two pages side by side and drag the divider until both fit.'],
+  ['Capture & color', 'Capture a page and copy a sampled color in HEX, RGB, HSL or OKLCH.'],
+  ['Saved sessions', 'Reopen a set of tabs on this device or export a copy as JSON.'],
+  ['Tab search', 'Press Ctrl + L to find an open page or workspace from the address bar.'],
+  ['Developer tools', 'Open DevTools with F12 and dock the inspector in the same window.'],
+];
 export default function Home() {
-  return (
-    <TideExperience>
-      <OrbitScene />
-      <a className="skip-link" href="#conteudo">Skip to content</a>
-      <header className="tide-header">
-        <div className="tide-shell tide-nav">
-          <Brand />
-          <nav aria-label="Chapters" className="tide-chapters">
-            <a data-chapter-link href="#inicio" aria-current="location"><span>01</span> Home</a>
-            <a data-chapter-link href="#demo"><span>02</span> Demo</a>
-            <a data-chapter-link href="#recursos"><span>03</span> Features</a>
-          </nav>
-          <a data-chapter-link href="#baixar" className="tide-get">Get the preview <ArrowUpRight size={16} /></a>
+  return <Flight>
+    <a className="skip-link" href="#conteudo">Skip to content</a>
+    <header className="flight-header">
+      <a className="flight-wordmark" href="#inicio" aria-label="Orla Browser home">orla<span>.</span></a>
+      <nav aria-label="Main">
+        <a href="#recursos">Explore</a><a href="#demo">Demo</a>
+        <a className="flight-top-download" href="#baixar">Windows preview <ArrowUpRight size={15}/></a>
+      </nav>
+    </header>
+    <main id="conteudo">
+      <section className="flight-shot flight-hero" id="inicio" data-flight-stop="0" aria-labelledby="hero-title">
+        <div className="flight-copy">
+          <p className="flight-label">Orla Browser <i/> Windows x64</p>
+          <h1 id="hero-title" tabIndex={-1}>Less noise.<br/>More <em>room.</em></h1>
+          <p>Give every project its own space. Orla keeps your tabs, sessions and references where you left them.</p>
+          <a className="flight-link" href="#recursos">Explore workspaces <ArrowDownRight size={19}/></a>
         </div>
-        <div className="tide-progress" aria-hidden="true" />
-      </header>
-      <main id="conteudo">
-        <section className="tide-hero tide-shell" id="inicio" aria-labelledby="hero-title">
-          <div className="tide-intro" data-tide-intro>
-            <p className="tide-kicker"><i /> Orla / web browser for Windows</p>
-            <h1 id="hero-title" tabIndex={-1}>Your tabs,<br /><em>in orbit.</em></h1>
-            <p>Give each project its own space. Orla remembers where you left off, so you can get straight back to it.</p>
-            <a className="tide-button" href="#demo">Enter the demo <ArrowDownRight size={20} /></a>
+      </section>
+      <div className="flight-chapters" id="recursos">
+        {chapters.map(([title, text],i)=><section className="flight-shot flight-chapter" id={'station-'+(i+1)} key={title} data-flight-stop={i+1} aria-labelledby={'station-title-'+i}>
+          <div className="flight-copy">
+            <p className="flight-label">Field notes <i/> 0{i+1} / 06</p>
+            <h2 id={'station-title-'+i}>{title}</h2>
+            <p>{text}</p>
+            <a className="flight-link" href={i<2?'#demo':i<5?'#station-'+(i+2):'#demo'}>{i<2||i===5?'Try the demo':'Next station'} <ArrowDownRight size={18}/></a>
           </div>
-          <figure className="tide-portal orbit-object" data-tide-portal data-sculpture="hero" aria-label="The Orla emblem in three glass pieces">
-            <div className="orbit-rings" aria-hidden="true"><i /><i /><i /></div>
-            <div className="tide-glass orbit-fallback" aria-hidden="true">
-              <TideSigil id="tide-opening-glass" scene="opening" />
-            </div>
-            <div className="tide-aperture" data-tide-opening-mark aria-hidden="true">
-              <TideSigil id="tide-aperture-glass" />
-            </div>
-            <span className="orbit-prompt" aria-hidden="true">＋ &nbsp; Move your cursor</span>
-          </figure>
-          <div className="tide-hero-base"><span>01 / Departure</span><span>Scroll to explore <ArrowDownRight size={14} /></span></div>
-        </section>
-        <section className="tide-room" id="demo" aria-labelledby="demo-title">
-          <div className="tide-shell">
-            <div className="tide-heading">
-              <div>
-                <p className="tide-kicker"><i /> 02 / Inside Orla</p>
-                <h2 id="demo-title">Take <em>the controls.</em></h2>
-              </div>
-              <p>Switch workspaces. Split the view. Drag the divider. This is a live demonstration, no installation required.</p>
-            </div>
-            <div className="orbit-demo-label"><span>Interactive demo</span><span>01 — 03</span></div>
-            <div className="tide-demo" data-tide-demo><WorkspaceDemo /></div>
-          </div>
-        </section>
-        <OrbitVoyage />
-      </main>
-      <footer className="tide-footer" id="baixar" data-tide-final aria-labelledby="footer-title">
-        <div className="tide-shell">
-          <div className="tide-finale">
-            <div className="tide-final-copy">
-              <p className="tide-kicker"><i /> 04 / Re-entry</p>
-              <h2 id="footer-title">See you in<br /><em>the next tab.</em></h2>
-              <p>Experimental preview for Windows x64.</p>
-              <a className="tide-button" href={download ?? previews}>
-                {download ? <><Download size={19} /> Download preview</> : <>View previews on GitHub <ArrowUpRight size={18} /></>}
-              </a>
-            </div>
-            <div className="tide-rejoin">
-              <div className="tide-ring orbit-object" data-sculpture="footer" aria-hidden="true">
-                <div className="orbit-rings"><i /><i /><i /></div>
-                <div className="orbit-fallback"><TideSigil id="tide-closing-glass" scene="closing" /></div>
-              </div>
-              <a href="#inicio" data-tide-replay className="tide-replay"><CornerUpLeft size={17} /> Return to orbit and replay the opening</a>
-            </div>
-          </div>
-          <div className="tide-colophon">
-            <Brand />
-            <p>Orla Browser <span>•</span> Windows x64</p>
-            <nav aria-label="Footer"><a href="#demo">Demo</a><a href="#recursos">Features</a><a href={repository}>GitHub <ArrowUpRight size={14} /></a></nav>
-          </div>
-        </div>
-      </footer>
-    </TideExperience>
-  );
+        </section>)}
+      </div>
+      <section className="flight-demo" id="demo" aria-labelledby="demo-title">
+        <p className="flight-label">Interactive demo</p>
+        <h2 id="demo-title">Try the browser.</h2>
+        <p>Switch workspaces, split the view and drag the divider. No download required.</p>
+        <div className="tide-demo"><WorkspaceDemo /></div>
+      </section>
+    </main>
+    <footer className="flight-shot flight-end" id="baixar" data-flight-stop="7" aria-labelledby="footer-title">
+      <div className="flight-copy">
+        <p className="flight-label">Orla Browser <i/> Experimental preview</p>
+        <h2 id="footer-title">Open your<br/> first <em>space.</em></h2>
+        <p>Available as an experimental preview for Windows x64.</p>
+        <a className="flight-link" href={preview}>{download?'Download preview':'View previews on GitHub'} <ArrowUpRight size={19}/></a>
+        <a className="flight-link flight-replay" href="#inicio" data-flight-replay><CornerUpLeft size={16}/> Replay the opening</a>
+      </div>
+    </footer>
+  </Flight>;
 }
