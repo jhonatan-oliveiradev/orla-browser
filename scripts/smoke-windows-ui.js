@@ -62,6 +62,51 @@
     });
   }
 
+  async function navigateLogin(path, title) {
+    const address = new URL(path, url).href;
+    fill('#address', address);
+    get('#address-form').requestSubmit();
+    await until('A página de login de teste não abriu: ' + title, () =>
+      get('#address').value === address && contains('#tab-list', title)
+    );
+    if (get('#devtools-panel').hidden) shortcut('F12');
+    await until('O documento de login não ficou pronto.', async () => (
+      await evaluatePage('location.href === ' + JSON.stringify(address) + ' && document.readyState === "complete"')
+    ).text === 'true');
+  }
+
+  async function exerciseLogin() {
+    await navigateLogin('/orla-test-login', 'Entrada de teste');
+    await evaluatePage(`(() => {
+      document.querySelector('[name=password]').value = 'orla-fixture-only';
+      setTimeout(() => document.forms[0].requestSubmit(), 100);
+      return true;
+    })()`);
+    await until('A segunda etapa do login não abriu.', async () => (
+      await evaluatePage('location.pathname === "/orla-test-login/code" && !!document.querySelector("[name=code]")')
+    ).text === 'true');
+    await evaluatePage(`(() => {
+      document.querySelector('[name=code]').value = '162534';
+      setTimeout(() => document.forms[0].requestSubmit(), 100);
+      return true;
+    })()`);
+    await until('O formulário não abriu a sessão de teste.', async () => (
+      await evaluatePage('location.pathname === "/orla-test-login/session" && document.title === "Sessão de teste ativa"')
+    ).text === 'true');
+    click('#devtools-close');
+  }
+
+  async function verifyLoginAfterRestart() {
+    await navigateLogin('/orla-test-login/session', 'Sessão de teste ativa');
+    await until('O navegador expôs o cookie HttpOnly ao JavaScript.', async () => (
+      await evaluatePage('!document.cookie.includes("orla_session=")')
+    ).text === 'true');
+    await evaluatePage('setTimeout(() => document.forms[0].requestSubmit(), 100); true');
+    await until('O logout de teste não abriu a página de entrada.', () => contains('#tab-list', 'Entrada de teste'));
+    await navigateLogin('/orla-test-login/session', 'Sessão de teste indisponível');
+    click('#devtools-close');
+  }
+
   async function exercisePageCapture() {
     const dialog = get('#capture-dialog');
     async function open(mode, description) {
@@ -268,6 +313,9 @@
       await delay(250);
       click('#extensions-toggle');
       await until('A extensão não permaneceu instalada.', () => contains('#extensions-list', 'Orla smoke fixture'));
+      get('#extensions-dialog').close();
+      await delay(250);
+      await verifyLoginAfterRestart();
     } else {
       await prepareBookmarkImport();
       click('#bookmarks-cancel');
@@ -432,6 +480,14 @@
       click('#split-left-title');
       await until('A posição do divisor ou a seleção do painel não foram atualizadas.', restoredPair);
       await exerciseWorkspaceLinks();
+      // Run the login fixture in a separate tab so existing restored tabs stay intact.
+      click('#new-tab');
+      await until('A aba de login não abriu.', () => get('#address').value === '');
+      await exerciseLogin();
+      shortcut('w', true);
+      await until('A aba de login não fechou.', () => !contains('#tab-list', 'Sessão de teste ativa'));
+      [...get('#tab-list').querySelectorAll('button')].find((button) => button.innerText.includes('Teste local Orla')).click();
+      await until('O par não voltou após fechar a aba de login.', restoredPair);
     }
     if (get('#widget-notes').value !== 'Nota de teste do Orla') throw new Error('A nota do espaço ficou indisponível.');
     window.orlaSmokeResult = 'ok';

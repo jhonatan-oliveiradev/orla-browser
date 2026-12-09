@@ -15,6 +15,7 @@ pub fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
         "extension": std::env::var("ORLA_SMOKE_EXTENSION").unwrap_or_default(),
         "phase": std::env::var("ORLA_SMOKE_PHASE").unwrap_or_default(),
     });
+    let close_after_success = state["phase"] == "exercise";
     let script = format!(r#"
         (() => {{
           if (window.__TAURI__?.core && document.querySelector('#tab-list button') && !window.orlaSmoke) {{
@@ -28,7 +29,7 @@ pub fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     std::thread::spawn(move || {
         let started = Instant::now();
         let mut status = "A interface não respondeu.".to_owned();
-        while started.elapsed() < Duration::from_secs(65) {
+        while started.elapsed() < Duration::from_secs(95) {
             let (send, receive) = mpsc::channel();
             let response = webview.eval_with_callback(script.clone(), move |result| {
                 let _ = send.send(result);
@@ -41,6 +42,11 @@ pub fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
                 if let Ok(data) = serde_json::from_str::<Value>(&reply) {
                     if let Some(message) = data["result"].as_str().filter(|message| !message.is_empty()) {
                         let _ = std::fs::write(&result_path, message);
+                        if message == "ok" && close_after_success {
+                            // Close the real window normally so WebView2 can persist the session.
+                            std::thread::sleep(Duration::from_millis(4500));
+                            let _ = webview.window().close();
+                        }
                         return;
                     }
                 }

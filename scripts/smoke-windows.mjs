@@ -6,10 +6,19 @@ import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
+import { createLoginFixture } from './login-fixture.mjs';
 
 const app = process.argv[2];
 assert.ok(app, 'Informe o caminho do executável de teste.');
+const login = createLoginFixture();
 const fixture = createServer((request, response) => {
+  if (/^\/orla-test-login(?:\/|$)/.test(request.url)) {
+    void login(request, response).catch(() => {
+      if (!response.headersSent) response.writeHead(500);
+      response.end();
+    });
+    return;
+  }
   if (request.url === '/offline-test') {
     request.socket.destroy();
     return;
@@ -54,7 +63,7 @@ async function run(phase) {
   });
   const exit = once(child, 'exit');
   // This time budget covers opening the UI as well as the full fixture flow.
-  const deadline = Date.now() + 90_000;
+  const deadline = Date.now() + 120_000;
   try {
     while (Date.now() < deadline) {
       const reply = await readFile(result, 'utf8').catch((error) => {
@@ -63,7 +72,10 @@ async function run(phase) {
       });
       if (reply) {
         assert.equal(reply, 'ok');
-        if (phase === 'exercise') await delay(4500);
+        if (phase === 'exercise') {
+          const closed = await Promise.race([exit, delay(12000, null, { ref: false })]);
+          assert.deepEqual(closed, [0, null], 'O Orla não encerrou normalmente antes do teste de sessão.');
+        }
         return;
       }
       if (child.exitCode !== null) throw new Error('Saída antecipada do Orla: ' + child.exitCode);
@@ -79,7 +91,7 @@ async function run(phase) {
 try {
   await run('exercise');
   await run('verify');
-  console.log('Passou: Sinal de Volta, favoritos, preferências e restauração da tela dividida; busca nativa, DevTools, extensão, notas e downloads.');
+  console.log('Passou: Sinal de Volta, favoritos, preferências e restauração da tela dividida; busca nativa, DevTools, extensão, notas, downloads e login local em duas etapas com sessão após reiniciar.');
 } finally {
   fixture.close();
   await rm(scratch, { recursive: true, force: true });
