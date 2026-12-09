@@ -1,10 +1,13 @@
 import * as T from 'three';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { bindOrbitalInput } from './orbital-loop-input';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 const assets='/orla-cinema/';
-const stops=[0,.14,.26,.38,.50,.62,.74,1] as const;
-const sizes=[.07,.06,.06,.06,.06,.06,.06,.14];
+const stops=[0,.14,.26,.38,.50,.62,.74,.914] as const;
+const sizes=[.068,.06,.06,.06,.06,.06,.06,.057];
+const models={ sky:'nebula-skybox.glb', galaxy:'galaxy.glb', collision:'galaxy-collision.glb' } as const;
+const modelStations={galaxy:[1,3],collision:[5]} as const;
 const media=['cliffs','spiral','eagle','ring','tarantula','quintet'] as const;
 const ss=(a:number,b:number,x:number)=>T.MathUtils.smoothstep(x,a,b);
 const toward=new T.Vector3(0,-22,0);
@@ -87,15 +90,26 @@ export function mountJourney(root:HTMLDivElement,canvas:HTMLCanvasElement,track:
     }));
     obj.position.copy(center);obj.visible=false;world.add(obj);return obj;
   });
+  const backdrop=new T.Group();world.add(backdrop);
+  const skyMaterials:T.MeshBasicMaterial[]=[];let skyAt=-1;
+  const volumes=featureCenter.map(center=>{
+    const cluster=new T.Group();cluster.position.copy(center);cluster.visible=false;world.add(cluster);return cluster;
+  });
+  const mountedVolumes=new Set<number>(), galaxyLoops:T.AnimationMixer[]=[], collisionLoops:T.AnimationMixer[]=[];
+  const hatchMaterial=new T.MeshBasicMaterial({transparent:true,depthWrite:false,toneMapped:false,opacity:1,side:T.FrontSide});
+  const hatchPlane=new T.Mesh(new T.PlaneGeometry(1,1),hatchMaterial);hatchPlane.visible=false;hatchPlane.renderOrder=40;world.add(hatchPlane);
+  const outward=home.clone().sub(homeAim).normalize();
+  hatchPlane.position.copy(home).addScaledVector(outward,3.4);hatchPlane.lookAt(home.clone().addScaledVector(outward,6));
   const theia=new T.Group();theia.position.copy(toward);theia.rotation.set(.15,-.20,.135);world.add(theia);
   const fallback=addHorizon();world.add(fallback);fallback.position.copy(toward);
   const decoder=new DRACOLoader().setWorkerLimit(1);
   const gltf=new GLTFLoader().setDRACOLoader(decoder), txLoader=new T.TextureLoader();
   const modelOpacity={value:0};
   let modelAt=0,modelFailed=false;
-  let model:T.Object3D|undefined,mixer:T.AnimationMixer|undefined,clipLength=1,ok=true,frame=0,last=0,progress=0,active=-1,roll=0,tilt=0,opening=false,begin=0,eager=auto;
+  let model:T.Object3D|undefined,mixer:T.AnimationMixer|undefined,ok=true,frame=0,last=0,progress=0,active=-1,roll=0,tilt=0,opening=false,begin=0,eager=auto;
   let hatchReady=false,hatchRequested=false,ready=false,flying=false;
   const shots=Array.from(track.querySelectorAll<HTMLElement>('.journey-shot'));
+  const controls=bindOrbitalInput(root,stops,skip);
   const z=root.querySelector<HTMLElement>('.journey-z');
   const maps=new Map<string,T.Texture>();const started=new Set<string>();
 
@@ -104,11 +118,15 @@ export function mountJourney(root:HTMLDivElement,canvas:HTMLCanvasElement,track:
     const ratio=Math.min(devicePixelRatio,w<700?1.25:1.5);
     render.setPixelRatio(ratio);render.setSize(w,h,false);
     camera.aspect=w/h;camera.fov=w<700?68:55;camera.updateProjectionMatrix();
+    const height=2*2.6*Math.tan(T.MathUtils.degToRad(camera.fov/2));
+    const fit=Math.max(height,height*camera.aspect/(1672/941))*1.045;
+    hatchPlane.scale.set(fit*1672/941,fit,1);
     theia.scale.setScalar(w<700?36:48);fallback.scale.setScalar(w<700?36:48);
   };
-  const point=(p:PointerEvent)=>pointer.set(p.clientX/innerWidth*2-1,1-p.clientY/innerHeight*2);
+  const point=(p:PointerEvent)=>{if(p.pointerType!=='touch')pointer.set(p.clientX/innerWidth*2-1,1-p.clientY/innerHeight*2);};
+  const neutral=()=>pointer.set(0,0);
   const lost=(e:Event)=>{e.preventDefault();ok=false;cancelAnimationFrame(frame);hooks.lost();};
-  addEventListener('resize',resize);root.addEventListener('pointermove',point);canvas.addEventListener('webglcontextlost',lost);
+  addEventListener('resize',resize);root.addEventListener('pointermove',point);root.addEventListener('pointerleave',neutral);canvas.addEventListener('webglcontextlost',lost);
   resize();
   void gltf.loadAsync(assets+'theia-prime-f.glb').then(data=>{
     if(!ok){dispose(data.scene);return;}
@@ -132,7 +150,7 @@ export function mountJourney(root:HTMLDivElement,canvas:HTMLCanvasElement,track:
       if(o instanceof T.Points)o.material.size=.017;
     });
     const clip=T.AnimationClip.findByName(data.animations,'DiskRotation');
-    if(clip){clipLength=clip.duration;mixer=new T.AnimationMixer(model);mixer.clipAction(clip).play();}
+    if(clip){mixer=new T.AnimationMixer(model);mixer.clipAction(clip).setEffectiveTimeScale(.53).play();}
     theia.add(model);modelAt=performance.now();
   }).catch(()=>{if(ok)modelFailed=true;});
 
@@ -145,11 +163,67 @@ export function mountJourney(root:HTMLDivElement,canvas:HTMLCanvasElement,track:
       media.forEach((what,i)=>{if(name===what){plates[i].material.uniforms.plate.value=tex;const img=tex.image as HTMLImageElement;const w=img.width/img.height;plates[i].scale.set(w>1?13:10,w>1?13/w:10/w,1);}});
     },undefined,()=>{});
   };
+  const requested=new Set<keyof typeof models>();
+  function requestVolume(type:keyof typeof models){
+    if(requested.has(type))return;
+    requested.add(type);
+    void gltf.loadAsync(assets+'infinite/'+models[type]).then(data=>{
+      if(!ok){dispose(data.scene);return;}
+      const original=data.scene;
+      const bounds=new T.Box3().setFromObject(original),size=bounds.getSize(new T.Vector3());
+      const span=Math.max(...size.toArray());
+      if(!Number.isFinite(span)||span<=0){dispose(original);return;}
+      const center=bounds.getCenter(new T.Vector3());
+      if(type==='sky'){
+        original.scale.setScalar(530/span);original.position.copy(center.multiplyScalar(-530/span));
+        original.traverse(o=>{
+          if(o instanceof T.Mesh){
+            const old=o.material;
+            if(old instanceof T.MeshStandardMaterial){
+              const shell=new T.MeshBasicMaterial({map:old.map,color:0x7b8eae,side:T.DoubleSide,depthWrite:false,toneMapped:false,transparent:true,opacity:0});
+              o.material=shell;skyMaterials.push(shell);
+              old.dispose();
+            }
+            o.renderOrder=-15;
+          }
+        });
+        backdrop.add(original);skyAt=performance.now();
+      }else{
+        const loops=type==='galaxy'?galaxyLoops:collisionLoops;
+        modelStations[type].forEach((i,n)=>{
+          const model=n===0?original:original.clone(true);
+          const ratio=(type==='galaxy'?26:28)/span;
+          model.scale.setScalar(ratio);
+          model.position.copy(center).multiplyScalar(-ratio);
+          if(type==='collision')model.traverse(o=>{
+            if(o instanceof T.Points&&o.material instanceof T.PointsMaterial){
+              o.material.size=.077;o.material.sizeAttenuation=true;
+              o.material.onBeforeCompile=shader=>{
+                shader.fragmentShader=shader.fragmentShader.replace('#include <alphatest_fragment>',
+                  'diffuseColor.a *= 1.0 - smoothstep(0.08, 0.50, length(gl_PointCoord - 0.5));\n#include <alphatest_fragment>');
+              };
+              o.material.transparent=true;o.material.blending=T.AdditiveBlending;o.material.depthWrite=false;
+              o.material.color.setRGB(.56,.47,1.0);o.material.opacity=.55;o.frustumCulled=false;
+            }
+          });
+          volumes[i].add(model);mountedVolumes.add(i);
+          if(data.animations[0]){
+            const anim=new T.AnimationMixer(model);
+            anim.clipAction(data.animations[0]).setEffectiveTimeScale(type==='galaxy'?.6:.75).play();
+            if(type==='collision')anim.setTime(4.5);
+            loops.push(anim);
+          }
+        });
+      }
+      root.dataset[type==='sky'?'nebula':type]='ready';
+    }).catch(()=>{if(ok)root.dataset[type==='sky'?'nebula':type]='fallback';});
+  }
+  requestVolume('sky');
   function start(){
     if(!ok)return;
     eager=false;flying=true;begin=performance.now();
     if(!opening){opening=true;hooks.opening(true);}
-    root.style.setProperty('--hatch-opacity','1');root.style.setProperty('--hatch-scale','1');
+    hatchPlane.visible=Boolean(hatchMaterial.map);
     root.style.setProperty('--j-chrome','0');
     for(let i=1;i<=3;i++)root.style.setProperty('--j-title-'+i,'0');
   }
@@ -158,31 +232,37 @@ export function mountJourney(root:HTMLDivElement,canvas:HTMLCanvasElement,track:
     hatchRequested=true;
     hatch.src=assets+'deep-sky/hatch.webp';
     void hatch.decode().then(()=>{
-      hatchReady=true;
       if(!ok)return;
+      hatchReady=true;
+      const texture=new T.Texture(hatch);texture.colorSpace=T.SRGBColorSpace;texture.needsUpdate=true;
+      hatchMaterial.map=texture;hatchMaterial.needsUpdate=true;
       if(eager&&scrollY<12)start();
     }).catch(()=>{eager=false;});
   }
   if(auto)loadHatch();
   function skip(){
-    eager=false;flying=false;
+    eager=false;flying=false;hatchPlane.visible=false;
     if(opening){opening=false;hooks.opening(false);}
   }
   function position(p:number){
     // The six original stage centers are untouched. Only the last coast is remapped
     // to add the return leg after the final station.
-    if(p>.785&&p<.835)return .785+(p-.785)*(.215/.05);
+    if(p>.785&&p<.835){
+      const t=(p-.785)/.05;
+      return .785+.215*(3*t*t-2*t*t*t)+.05*(t*t*t-2*t*t+t);
+    }
+    if(p<.056)return p*ss(0,.056,p);
     return Math.min(1,p);
   }
   function draw(timestamp:number){
     if(!ok)return;
     const dt=last?Math.min(60,timestamp-last):16.67;last=timestamp;
-    const max=track.offsetHeight-innerHeight;
-    const raw=max>0?T.MathUtils.clamp(scrollY/max,0,1):0;
-    if(raw>.004&&(opening||eager))skip();
+    const raw=controls.target();
     progress=T.MathUtils.lerp(progress,raw,1-Math.pow(.945,dt/16.67));
     if(Math.abs(raw-progress)<.0001)progress=raw;
-    const p=progress,q=position(p);
+    const p=controls.phase(progress),q=position(p), destination=controls.phase(raw);
+    if(destination>.08&&destination<.77)requestVolume('galaxy');
+    if(destination>.44&&destination<.91)requestVolume('collision');
     const phase=flying?T.MathUtils.clamp((timestamp-begin)/2100,0,1):1;
     if(flying&&phase>=1)skip();
     const returnT=ss(.835,1,p);
@@ -199,27 +279,49 @@ export function mountJourney(root:HTMLDivElement,canvas:HTMLCanvasElement,track:
     for(let i=0;i<plates.length;i++){
       const distance=Math.abs(p-stops[i+1]);const emphasis=1-ss(.015,.075,distance);
       if(emphasis>strongest){strongest=emphasis;hover=i;}
-      if(raw>.045&&Math.abs(raw-stops[i+1])<.25)getPlate(media[i]);
+      if(destination>.045&&Math.abs(destination-stops[i+1])<.19)getPlate(media[i]);
       const plate=plates[i], loaded=maps.has(media[i]);
-      plate.visible=distance<.12&&loaded;
+      const useModel=mountedVolumes.has(i);
+      plate.visible=distance<.12&&loaded&&!useModel;
+      const volume=volumes[i];volume.visible=useModel&&distance<.085;
+      volume.rotation.set((i===1?.94:i===3?.78:.44)+tilt*.20,.13+roll*.30,[-.12,.28,-.2,-.21,.16,.24][i]);
+      volume.scale.setScalar(.8+.20*emphasis);
       plate.material.uniforms.strength.value=(1-ss(.055,.12,distance))*.97;
     }
     if(hover>=0)look.lerp(featureCenter[hover],strongest);
-    const motionAmount=ss(.018,.10,p)*(1-ss(.81,.99,p));
+    const motionAmount=flying?.15:.82;
     roll+=(pointer.x-roll)*.06;tilt+=(pointer.y-tilt)*.06;
     camera.position.x+=roll*.75*motionAmount;camera.position.y+=tilt*.48*motionAmount;
-    if(flying)camera.position.addScaledVector(tmp.copy(home).sub(homeAim).normalize(),(1-ss(0,.99,phase))*6);
+    if(flying){
+      const push=ss(0,.99,phase);
+      camera.position.addScaledVector(outward,(1-push)*6);
+      const remaining=2.6-push*6;
+      hatchPlane.visible=Boolean(hatchMaterial.map)&&remaining>.19;
+      hatchMaterial.opacity=ss(.19,.54,remaining);
+    }
+    backdrop.position.copy(camera.position).multiplyScalar(.76);
+    backdrop.rotation.set(tilt*.038,roll*.055,0);
+    if(skyAt>=0){const alpha=ss(0,820,timestamp-skyAt);for(const mat of skyMaterials)mat.opacity=alpha;}
     camera.lookAt(look);camera.updateMatrixWorld();
     for(let i=0;i<plates.length;i++)if(plates[i].visible){plates[i].quaternion.copy(camera.quaternion);plates[i].rotateZ([-.12,.18,-.2,.08,.16,-.1][i]);}
-    const show=p<.25||p>.80;
+    const show=true;
+    theia.rotation.set(.15+tilt*.15,-.20+roll*.22,.135+roll*.069+Math.sin(timestamp*.00055)*.05);
+    theia.position.copy(toward).add(tmp.set(roll*1.1,tilt*.77,0));
+    fallback.position.copy(theia.position);
     modelOpacity.value=model?ss(0,420,timestamp-modelAt):0;
     theia.visible=show&&Boolean(model);fallback.visible=show&&modelFailed;fallback.quaternion.copy(camera.quaternion);
     if(modelOpacity.value===1)root.dataset.horizon='theia';
     if(modelFailed)root.dataset.horizon='procedural';
-    mixer?.setTime(clipLength*(p===1?0:p));
+    mixer?.update(dt*.001);
+    for(const m of galaxyLoops)m.update(dt*.001);
+    for(const m of collisionLoops)m.update(dt*.001);
+    root.dataset.orbitLap=String(Math.floor(progress));
+    root.dataset.orbitPhase=p.toFixed(4);
+    root.dataset.theiaTilt=theia.rotation.y.toFixed(4);
     let current=-1,best=.49;
     for(let i=0;i<shots.length;i++){
-      const alpha=1-ss(sizes[i]*.49,sizes[i],Math.abs(p-stops[i]));
+      const distance=i===0?Math.min(p,1-p):Math.abs(p-stops[i]);
+      const alpha=1-ss(sizes[i]*.49,sizes[i],distance);
       shots[i].style.opacity=String(alpha);shots[i].style.visibility=alpha>.002?'visible':'hidden';
       shots[i].toggleAttribute("data-copy-in",alpha>.32);
       if(alpha>best){best=alpha;current=i;}
@@ -228,15 +330,11 @@ export function mountJourney(root:HTMLDivElement,canvas:HTMLCanvasElement,track:
     root.style.setProperty('--journey-progress',(p*100).toFixed(2)+'%');
     if(z)z.textContent='Z '+camera.position.z.toFixed(2);
     if(flying){
-      const move=phase*phase*(3-2*phase);
-      const finalScale=camera.aspect>1.8?8:5.8;
-      root.style.setProperty('--hatch-scale',String(1+move*(finalScale-1)));
-      root.style.setProperty('--hatch-opacity',String(1-ss(.62,.91,phase)));
       root.style.setProperty('--j-chrome',String(ss(.56,.95,phase)));
       for(let i=1;i<=3;i++)root.style.setProperty('--j-title-'+i,String(ss(.31+i*.11,.66+i*.11,phase)));
     }
     if(!ready){ready=true;hooks.onReady();}
-    if(p<=.0001||p>=.9999){
+    if((p<=.0001||p>=.9999)&&!flying){
       root.dataset.journeyPose=[...camera.position.toArray(),...camera.quaternion.toArray()].map(n=>n.toFixed(5)).join(',');
     }else delete root.dataset.journeyPose;
     render.render(world,camera);
@@ -244,12 +342,15 @@ export function mountJourney(root:HTMLDivElement,canvas:HTMLCanvasElement,track:
   }
   frame=requestAnimationFrame(draw);
   return {
-    skip,
-    replay(){if(hatchReady){progress=0;start();}else{eager=true;loadHatch();}},
-    hit(){const i=active-1;if(i<0||i>=plates.length||!plates[i].visible)return -1;
-      ray.setFromCamera(pointer,camera);return ray.intersectObject(plates[i]).length?i:-1;
+    skip,step:controls.step,
+    home(){controls.home();},
+    replay(){controls.restart();progress=0;if(hatchReady){start();}else{eager=true;loadHatch();}},
+    hit(){const i=active-1;if(i<0||i>=plates.length||(!plates[i].visible&&!volumes[i].visible))return -1;
+      ray.setFromCamera(pointer,camera);
+      const hit=volumes[i].visible?ray.intersectObject(volumes[i],true).length:ray.intersectObject(plates[i]).length;
+      return hit?i:-1;
     },
-    dispose(){ok=false;cancelAnimationFrame(frame);removeEventListener('resize',resize);root.removeEventListener('pointermove',point);canvas.removeEventListener('webglcontextlost',lost);
+    dispose(){ok=false;cancelAnimationFrame(frame);removeEventListener('resize',resize);root.removeEventListener('pointermove',point);root.removeEventListener('pointerleave',neutral);controls.dispose();canvas.removeEventListener('webglcontextlost',lost);
       dispose(world);maps.forEach(tex=>tex.dispose());decoder.dispose();render.dispose();
       if(model)mixer?.uncacheRoot(model);
     }

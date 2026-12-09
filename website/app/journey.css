@@ -92,3 +92,20 @@ html:has(.journey-drawer[open]){overflow:hidden}
 }
 
 .journey-arrow{font-family:var(--j-hud);font-variant-emoji:text}
+
+/* One view: scroll and swipe steer the camera instead of moving the document. */
+html:has(.journey[data-enhanced=true]){overflow:hidden;overscroll-behavior:none}
+.journey[data-enhanced=true] .journey-track{height:100svh}
+.journey[data-enhanced=true] .journey-hatch,.journey[data-enhanced=true][data-opening=true] .journey-hatch{display:none}
+.journey-canvas{touch-action:none}
+.journey-pilots,.journey-instruments{display:flex;align-items:center;gap:12px}
+.journey-hud .journey-pilots button{display:grid;place-items:center;min-width:36px;min-height:36px;border:1px solid #e6ecf852;background:#03050aae;color:#f2f6ff}
+.journey-hud .journey-instruments a{pointer-events:auto;color:var(--j-fg);text-underline-offset:.18em}
+.journey-hud .journey-instruments a:hover{color:var(--j-hot)}
+@media(max-width:700px){
+  .journey[data-enhanced=true] .journey-hud{gap:8px;align-items:center;padding-bottom:9px}
+  .journey-hud .journey-pilots{gap:5px}
+  .journey-hud .journey-pilots>span{display:none}
+  .journey-hud .journey-pilots button{min-width:36px;min-height:36px}
+  .journey-instruments a{max-width:12ch;line-height:1.25}
+}
