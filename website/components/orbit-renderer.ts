@@ -29,13 +29,20 @@ float stars(vec2 p,float grid,float cutoff,float sparkle){
 }
 void main(){
   vec2 p=(vUv-.5)*vec2(ratio,1.);
-  vec2 q=p+eye*.037+vec2(.015,depth*.17);
+  vec2 q=p+eye*.052+vec2(depth*.12,depth*.31);
   float lane=q.y-q.x*.27+.05+.07*sin(4.5*q.x);
   float filament=exp(-abs(lane+.032*sin(q.x*11.))*13.);
   float drift=pow(dust(q*4.+vec2(8.1,4.)),2.5);
-  float clouds=filament*drift*(.34+.50*exp(-abs(q.x-.57)*.8));
+  float clouds=filament*drift*(.39+.56*exp(-abs(q.x-.57)*.8));
   vec3 c=vec3(.020,.036,.057)+clouds*vec3(.34,.49,.58);
   c+=clouds*clouds*vec3(.36,.19,.08);
+  // A distant horizon passes behind the chapter stage, never over its text.
+  vec2 planet=q-vec2(.73-depth*.46,-.46+depth*.27);
+  float limb=abs(length(planet)-(.49+depth*.10));
+  float pass=smoothstep(.14,.35,depth)*(1.-smoothstep(.72,.96,depth));
+  float ring=exp(-limb*81.)*smoothstep(-.2,.22,planet.y);
+  c+=pass*(ring*.071+exp(-limb*20.)*.024)*vec3(.42,.65,1.);
+  c+=pass*vec3(.017,.019,.031)*exp(-abs(lane-.16)*6.5);
   float far=stars(p+eye*.015+vec2(3.,depth*.08),116.,.55,phase*.42)*.32;
   float mid=stars(p+eye*.032+vec2(6.,depth*.18),65.,.71,phase*.67)*.52;
   float near=stars(p+eye*.063+vec2(7.,depth*.31),35.,.88,phase)*.76;
