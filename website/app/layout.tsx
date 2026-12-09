@@ -1,27 +1,24 @@
 import type { Metadata } from 'next';
-import localFont from 'next/font/local';
 import type { ReactNode } from 'react';
+import '@fontsource-variable/space-grotesk';
 import './globals.css';
-
-const manrope = localFont({
-  src: './manrope.woff2',
-  weight: '400 800',
-  display: 'swap',
-  variable: '--font-manrope',
-});
+import './tide.css';
+import './orbit.css';
+import './voyage.css';
+import './flight.css';
 
 export const metadata: Metadata = {
-  title: 'Orla Browser — Abra espaço para suas ideias',
-  description: 'Um navegador para Windows que reúne abas, sessões e referências em espaços de trabalho. Explore a demonstração e baixe a prévia.',
+  title: 'Orla Browser — Your tabs, in orbit',
+  description: 'A Windows browser with project workspaces, split view and native page tools. Explore the interactive demo.',
   other: { 'page-type': 'software', 'site-kind': 'software' },
   openGraph: {
-    title: 'Orla Browser — Abra espaço para suas ideias',
-    description: 'Organize abas, sessões e referências em espaços de trabalho. Experimente o Orla para Windows.',
+    title: 'Orla Browser — Your tabs, in orbit',
+    description: 'A Windows browser with a space for every project.',
     type: 'website',
-    locale: 'pt_BR',
+    locale: 'en_US',
   },
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
-  return <html lang="pt-BR" data-type="software" className={manrope.variable}><body>{children}</body></html>;
+  return <html lang="en" data-type="software"><body>{children}</body></html>;
 }

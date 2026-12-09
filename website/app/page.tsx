@@ -1,101 +1,62 @@
-import { ArrowDown, ArrowUpRight, Download, Plus } from 'lucide-react';
-import { FeatureCatalog } from '../components/feature-catalog';
-import { HorizonScene } from '../components/horizon-scene';
+import { ArrowDownRight, ArrowUpRight, CornerUpLeft } from 'lucide-react';
+import { Flight } from '../components/flight';
 import { WorkspaceDemo } from '../components/workspace-demo';
 
-const repository = 'https://github.com/jhonatan-oliveiradev/orla-browser';
+const project = 'https://github.com/jhonatan-oliveiradev/orla-browser';
 const download = process.env.ORLA_DOWNLOAD_URL;
-const previews = `${repository}/actions/workflows/windows-installer.yml`;
-
-function Mark() {
-  return <svg viewBox="0 0 40 40" fill="none" aria-hidden="true" className="brand-mark">
-    <path d="M26.9 6.35a15.2 15.2 0 1 0 .2 27.2M24.9 12a9.6 9.6 0 1 0 .2 15.8M29 20h7.1" stroke="currentColor" strokeWidth="2.9" strokeLinecap="round" />
-  </svg>;
-}
-
-function Brand() {
-  return <a href="#" className="brand inline-flex items-center gap-1.5" aria-label="Orla Browser, início"><Mark /><span>orla<span className="brand-period">.</span></span></a>;
-}
-
+const preview = download ?? project + '/actions/workflows/windows-installer.yml';
+const chapters = [
+  ['Workspaces', 'Keep the tabs for each project together. Pick up where you left off.'],
+  ['Split view', 'Put two pages side by side and drag the divider until both fit.'],
+  ['Capture & color', 'Capture a page and copy a sampled color in HEX, RGB, HSL or OKLCH.'],
+  ['Saved sessions', 'Reopen a set of tabs on this device or export a copy as JSON.'],
+  ['Tab search', 'Press Ctrl + L to find an open page or workspace from the address bar.'],
+  ['Developer tools', 'Open DevTools with F12 and dock the inspector in the same window.'],
+];
 export default function Home() {
-  return (
-    <>
-      <a className="skip-link" href="#conteudo">Pular para o conteúdo</a>
-      <header className="site-header">
-        <div className="shell flex items-center justify-between">
-          <Brand />
-          <nav aria-label="Navegação principal" className="nav-links flex items-center">
-            <a href="#demo">Demonstração</a><a href="#recursos">Recursos</a>
-          </nav>
-          <a href="#baixar" className="header-cta inline-flex items-center gap-2">Prévia <Download size={15} /></a>
+  return <Flight>
+    <a className="skip-link" href="#conteudo">Skip to content</a>
+    <header className="flight-header">
+      <a className="flight-wordmark" href="#inicio" aria-label="Orla Browser home">orla<span>.</span></a>
+      <nav aria-label="Main">
+        <a href="#recursos">Explore</a><a href="#demo">Demo</a>
+        <a className="flight-top-download" href="#baixar">Windows preview <ArrowUpRight size={15}/></a>
+      </nav>
+    </header>
+    <main id="conteudo">
+      <section className="flight-shot flight-hero" id="inicio" data-flight-stop="0" aria-labelledby="hero-title">
+        <div className="flight-copy">
+          <p className="flight-label">Orla Browser <i/> Windows x64</p>
+          <h1 id="hero-title" tabIndex={-1}>Less noise.<br/>More <em>room.</em></h1>
+          <p>Give every project its own space. Orla keeps your tabs, sessions and references where you left them.</p>
+          <a className="flight-link" href="#recursos">Explore workspaces <ArrowDownRight size={19}/></a>
         </div>
-      </header>
-      <main id="conteudo">
-        <section className="horizon" aria-labelledby="hero-title">
-          <HorizonScene />
-          <div className="shell horizon-intro">
-            <p className="horizon-kicker"><span /> Orla Browser <span className="horizon-kicker-rule" /> Windows x64</p>
-            <h1 id="hero-title">Menos ruído.<br /><em>Mais espaço pra navegar.</em></h1>
-            <p className="horizon-description">Um navegador que organiza suas abas por projeto e guarda o ponto de onde você parou.</p>
-            <div className="horizon-actions">
-              <a className="primary-button inline-flex items-center gap-2" href="#demo">Experimentar a demo <ArrowDown size={16} /></a>
-              <a className="demo-link inline-flex items-center gap-2" href="#baixar">Conhecer a prévia <ArrowUpRight size={15} /></a>
-            </div>
+      </section>
+      <div className="flight-chapters" id="recursos">
+        {chapters.map(([title, text],i)=><section className="flight-shot flight-chapter" id={'station-'+(i+1)} key={title} data-flight-stop={i+1} aria-labelledby={'station-title-'+i}>
+          <div className="flight-copy">
+            <p className="flight-label">Field notes <i/> 0{i+1} / 06</p>
+            <h2 id={'station-title-'+i}>{title}</h2>
+            <p>{text}</p>
+            <a className="flight-link" href={i<2?'#demo':i<5?'#station-'+(i+2):'#demo'}>{i<2||i===5?'Try the demo':'Next station'} <ArrowDownRight size={18}/></a>
           </div>
-          <div className="shell horizon-demo" id="demo">
-            <div className="horizon-demo-heading">
-              <div>
-                <p className="horizon-index"><span /> 01 / Em ação</p>
-                <h2>Um espaço para cada projeto.</h2>
-              </div>
-              <p>Troque de espaço, abra duas páginas lado a lado ou faça uma captura. É uma demonstração, sem instalar nada.</p>
-            </div>
-            <WorkspaceDemo />
-          </div>
-        </section>
-        <section id="recursos" className="features" aria-labelledby="features-title">
-          <div className="shell">
-            <div className="section-heading">
-              <h2 id="features-title">O que vem<br /> no <em>Orla.</em></h2>
-              <p>Da primeira aba à próxima sessão, explore as ferramentas que cabem na mesma janela.</p>
-            </div>
-            <FeatureCatalog />
-          </div>
-        </section>
-        <section className="install" id="baixar" aria-labelledby="install-title">
-          <div className="shell install-inner">
-            <Mark />
-            <div>
-              <p className="kicker">Prévia para Windows x64</p>
-              <h2 id="install-title">Abra seu<br />primeiro espaço.</h2>
-            </div>
-            <div className="install-action">
-              <a className="primary-button inline-flex items-center gap-2.5" href={download ?? previews}>
-                {download ? <Download size={18} /> : <ArrowUpRight size={18} />}
-                {download ? 'Baixar prévia para Windows' : 'Ver prévias no GitHub'}
-              </a>
-              <p>{download
-                ? 'Versão de avaliação para Windows x64, não é o lançamento oficial.'
-                : 'As prévias são experimentais. O lançamento oficial ainda não está disponível.'}</p>
-            </div>
-          </div>
-        </section>
-        <section className="shell faq" id="perguntas" aria-labelledby="faq-title">
-          <h2 id="faq-title">Antes de instalar</h2>
-          <div>
-            <details><summary>Em quais sistemas o Orla funciona?<Plus size={19} /></summary><p>A prévia é para Windows x64. Se o WebView2 Runtime estiver ausente, o instalador pode baixá-lo durante a instalação.</p></details>
-            <details><summary>Onde ficam as sessões e as capturas?<Plus size={19} /></summary><p>Elas ficam no dispositivo. Você pode exportar uma sessão do Orla em JSON e reabri-la em outra instalação.</p></details>
-            <details><summary>Posso instalar extensões?<Plus size={19} /></summary><p>Sim. No painel de extensões, escolha a pasta de uma extensão descompactada. A compatibilidade depende dos recursos disponíveis no WebView2.</p></details>
-          </div>
-        </section>
-      </main>
-      <footer className="site-footer">
-        <div className="shell footer-inner">
-          <div><Brand /><p>Navegador para Windows.</p></div>
-          <nav aria-label="Produto"><h2>Produto</h2><a href="#demo">Demonstração</a><a href="#recursos">Recursos</a><a href="#baixar">Baixar</a></nav>
-          <nav aria-label="Documentação"><h2>Documentação</h2><a href="#perguntas">Perguntas frequentes</a><a href={repository} className="inline-flex items-center gap-1">GitHub <ArrowUpRight size={14} /></a></nav>
-        </div>
-      </footer>
-    </>
-  );
+        </section>)}
+      </div>
+      <section className="flight-demo" id="demo" aria-labelledby="demo-title">
+        <p className="flight-label">Interactive demo</p>
+        <h2 id="demo-title">Try the browser.</h2>
+        <p>Switch workspaces, split the view and drag the divider. No download required.</p>
+        <div className="tide-demo"><WorkspaceDemo /></div>
+      </section>
+    </main>
+    <footer className="flight-shot flight-end" id="baixar" data-flight-stop="7" aria-labelledby="footer-title">
+      <div className="flight-copy">
+        <p className="flight-label">Orla Browser <i/> Experimental preview</p>
+        <h2 id="footer-title">Open your<br/> first <em>space.</em></h2>
+        <p>Available as an experimental preview for Windows x64.</p>
+        <a className="flight-link" href={preview}>{download?'Download preview':'View previews on GitHub'} <ArrowUpRight size={19}/></a>
+        <a className="flight-link flight-replay" href="#inicio" data-flight-replay><CornerUpLeft size={16}/> Replay the opening</a>
+      </div>
+    </footer>
+  </Flight>;
 }
