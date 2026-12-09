@@ -91,6 +91,8 @@ export function mountJourney(root:HTMLDivElement,canvas:HTMLCanvasElement,track:
   const fallback=addHorizon();world.add(fallback);fallback.position.copy(toward);
   const decoder=new DRACOLoader().setWorkerLimit(1);
   const gltf=new GLTFLoader().setDRACOLoader(decoder), txLoader=new T.TextureLoader();
+  const modelOpacity={value:0};
+  let modelAt=0,modelFailed=false;
   let model:T.Object3D|undefined,mixer:T.AnimationMixer|undefined,clipLength=1,ok=true,frame=0,last=0,progress=0,active=-1,roll=0,tilt=0,opening=false,begin=0,eager=auto;
   let hatchReady=false,hatchRequested=false,ready=false,flying=false;
   const shots=Array.from(track.querySelectorAll<HTMLElement>('.journey-shot'));
@@ -112,20 +114,27 @@ export function mountJourney(root:HTMLDivElement,canvas:HTMLCanvasElement,track:
     if(!ok){dispose(data.scene);return;}
     const bounds=new T.Box3().setFromObject(data.scene),size=bounds.getSize(new T.Vector3());
     const scale=1/Math.max(size.x,size.y,size.z);
-    if(!Number.isFinite(scale)||scale<=0){dispose(data.scene);return;}
+    if(!Number.isFinite(scale)||scale<=0){dispose(data.scene);modelFailed=true;return;}
     model=data.scene;model.position.copy(bounds.getCenter(new T.Vector3()).multiplyScalar(-scale));model.scale.setScalar(scale);
     model.traverse(o=>{
       const obj=o as T.Mesh;
-      for(const m of (Array.isArray(obj.material)?obj.material:[obj.material]))if(m instanceof T.MeshStandardMaterial){
-        if(m.name==='PhotonRing')m.emissiveIntensity=.84;
-        else if(m.name==='AccretionDisk_Emissive')m.emissiveIntensity=1.64;
+      for(const m of (Array.isArray(obj.material)?obj.material:[obj.material]))if(m){
+        if(m instanceof T.MeshStandardMaterial){
+          if(m.name==='PhotonRing')m.emissiveIntensity=.84;
+          else if(m.name==='AccretionDisk_Emissive')m.emissiveIntensity=1.64;
+        }
+        m.onBeforeCompile=shader=>{
+          shader.uniforms.orlaModelOpacity=modelOpacity;
+          shader.fragmentShader='uniform float orlaModelOpacity;\n'+shader.fragmentShader.replace('#include <dithering_fragment>',
+            'if (orlaModelOpacity < fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))) discard;\n#include <dithering_fragment>');
+        };
       }
       if(o instanceof T.Points)o.material.size=.017;
     });
     const clip=T.AnimationClip.findByName(data.animations,'DiskRotation');
     if(clip){clipLength=clip.duration;mixer=new T.AnimationMixer(model);mixer.clipAction(clip).play();}
-    theia.add(model);root.dataset.horizon='theia';
-  }).catch(()=>{if(ok)root.dataset.horizon='procedural';});
+    theia.add(model);modelAt=performance.now();
+  }).catch(()=>{if(ok)modelFailed=true;});
 
   const getPlate=(name:string)=>{
     if(started.has(name))return;
@@ -203,7 +212,10 @@ export function mountJourney(root:HTMLDivElement,canvas:HTMLCanvasElement,track:
     camera.lookAt(look);camera.updateMatrixWorld();
     for(let i=0;i<plates.length;i++)if(plates[i].visible){plates[i].quaternion.copy(camera.quaternion);plates[i].rotateZ([-.12,.18,-.2,.08,.16,-.1][i]);}
     const show=p<.25||p>.80;
-    theia.visible=show&&Boolean(model);fallback.visible=show&&!model;fallback.quaternion.copy(camera.quaternion);
+    modelOpacity.value=model?ss(0,420,timestamp-modelAt):0;
+    theia.visible=show&&Boolean(model);fallback.visible=show&&modelFailed;fallback.quaternion.copy(camera.quaternion);
+    if(modelOpacity.value===1)root.dataset.horizon='theia';
+    if(modelFailed)root.dataset.horizon='procedural';
     mixer?.setTime(clipLength*(p===1?0:p));
     let current=-1,best=.49;
     for(let i=0;i<shots.length;i++){
