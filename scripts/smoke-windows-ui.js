@@ -36,6 +36,14 @@
       dialogs: [...document.querySelectorAll('dialog[open]')].map(({ id }) => id),
       page: get('#address')?.value,
       activeTab: activeTabId(),
+      savedPair: splitSnapshot(),
+      shownPair: {
+        visible: !get('#split-view').hidden,
+        left: get('#split-left-title').textContent,
+        right: get('#split-right-title').textContent,
+        ratio: get('#split-divider').getAttribute('aria-valuenow'),
+        activeLeft: get('#split-left-title').getAttribute('aria-current'),
+      },
       shell: get('#status').hidden ? '' : get('#status').textContent,
       find: get('#find-status').textContent,
       findError: get('#find-status').title,
@@ -283,6 +291,26 @@
     JSON.parse(localStorage.getItem('orla.session.v1') || '{}').searchEngine === 'duckduckgo'
   );
 
+  function splitSnapshot() {
+    const saved = JSON.parse(localStorage.getItem('orla.session.v1') || '{}');
+    const workspace = saved.workspaces?.find(({ id }) => id === saved.activeWorkspaceId);
+    if (!workspace?.split) return null;
+    const { left, right, ratio } = workspace.split;
+    return {
+      left: workspace.tabs[left],
+      right: workspace.tabs[right],
+      ratio: Math.round(ratio * 100),
+      active: workspace.tabs[workspace.activeIndex],
+    };
+  }
+
+  const persistedPair = () => {
+    const split = splitSnapshot();
+    const second = new URL('/second', url).href;
+    return split?.left === second && split.right === url &&
+      split.ratio === 54 && split.active === second;
+  };
+
   const restoredPair = () => {
     const view = get('#split-view');
     const left = get('#split-left-title');
@@ -316,7 +344,14 @@
       await until('O favorito importado do perfil não persistiu sem a lixeira.', restoredProfileBookmark);
       await until('O tema, a busca ou a barra lateral não persistiram.', restoredQuickSetup);
       await until('O favicon do favorito salvo não foi restaurado.', restoredNativeFavicon);
-      await until('O par, a posição do divisor ou o painel selecionado não persistiram.', restoredPair);
+      let splitFailure;
+      try {
+        await until('O snapshot do par, divisor ou painel ativo não persistiu.', persistedPair);
+        await until('O par salvo não foi apresentado corretamente após reiniciar.', restoredPair);
+      } catch (error) {
+        // Check authentication independently without suppressing the split regression.
+        splitFailure = error.message + '\nEstado da tela dividida: ' + browserState();
+      }
       await until('A aba do projeto não foi restaurada.', () => contains('#tab-list', 'Teste local Orla'));
       click('#downloads-toggle');
       await until('O gerenciador de downloads não abriu.', () => get('#downloads-dialog').open);
@@ -327,7 +362,14 @@
       await until('A extensão não permaneceu instalada.', () => contains('#extensions-list', 'Orla smoke fixture'));
       get('#extensions-dialog').close();
       await delay(250);
-      await verifyLoginAfterRestart();
+      try {
+        click('#new-tab');
+        await until('A aba para verificar a sessão não abriu.', () => get('#address').value === '');
+        await verifyLoginAfterRestart();
+      } catch (error) {
+        throw new Error([splitFailure, error.message].filter(Boolean).join('\n'));
+      }
+      if (splitFailure) throw new Error(splitFailure);
     } else {
       await prepareBookmarkImport();
       click('#bookmarks-cancel');
@@ -478,6 +520,17 @@
       get('#downloads-dialog').close();
       if (!get('#devtools-close').hidden && !get('#devtools-close').closest('[hidden]')) click('#devtools-close');
       click('#new-tab');
+      // Finish the independent login/pop-up round trip before constructing
+      // the split and selecting the pane expected at restart.
+      await until('A aba independente de login não abriu.', () => get('#address').value === '');
+      const loginTab = activeTabId();
+      await exerciseLogin();
+      await exercisePopups();
+      shortcut('w', true);
+      await until('A aba independente de login não fechou.', () =>
+        !get('#tab-list [data-tab-id="' + loginTab + '"]') && get('#address').value === url
+      );
+      click('#new-tab');
       await until('A nova aba do segundo painel não abriu.', () => get('#address').value === '');
       fill('#address', new URL('/second', url).href);
       get('#address-form').requestSubmit();
@@ -492,16 +545,7 @@
       click('#split-left-title');
       await until('A posição do divisor ou a seleção do painel não foram atualizadas.', restoredPair);
       await exerciseWorkspaceLinks();
-      // Run the login fixture in a separate tab so existing restored tabs stay intact.
-      click('#new-tab');
-      await until('A aba de login não abriu.', () => get('#address').value === '');
-      const testTabId = activeTabId();
-      await exerciseLogin();
-      await exercisePopups();
-      shortcut('w', true);
-      await until('A aba de login não fechou.', () => !get('#tab-list [data-tab-id="' + testTabId + '"]'));
-      [...get('#tab-list').querySelectorAll('button')].find((button) => button.innerText.includes('Teste local Orla')).click();
-      await until('O par não voltou após fechar a aba de login.', restoredPair);
+      await until('O par restaurado não foi persistido antes de encerrar.', persistedPair);
     }
     if (get('#widget-notes').value !== 'Nota de teste do Orla') throw new Error('A nota do espaço ficou indisponível.');
     window.orlaSmokeResult = 'ok';
