@@ -122,8 +122,23 @@
       await evaluatePage('!document.cookie.includes("orla_session=")')
     ).text === 'true');
     await evaluatePage('setTimeout(() => document.forms[0].requestSubmit(), 100); true');
-    await until('O logout de teste não abriu a página de entrada.', () => contains('#tab-list', 'Entrada de teste'));
-    await navigateLogin('/orla-test-login/session', 'Sessão de teste indisponível');
+    await until('O logout de teste não abriu a página de entrada.', async () => (
+      await evaluatePage('location.pathname === "/orla-test-login" && document.readyState === "complete" && document.title === "Entrada de teste"')
+    ).text === 'true');
+    // Keep the signed-out page loaded: a top-level 401 correctly opens Orla's
+    // offline panel, leaving no inspectable WebView. Check the protected route
+    // using the real browser's same-origin cookies from the signed-out page.
+    await evaluatePage(`(() => {
+      fetch('/orla-test-login/session', { credentials: 'same-origin', cache: 'no-store' })
+        .then(response => { document.documentElement.dataset.sessionAfterLogout = String(response.status); })
+        .catch(() => { document.documentElement.dataset.sessionAfterLogout = 'network-error'; });
+      return true;
+    })()`);
+    await until('A rota protegida não respondeu 401 após o logout.', async () => {
+      const result = await evaluatePage('document.documentElement.dataset.sessionAfterLogout || ""');
+      if (result.text && result.text !== '401') throw new Error('Resposta: ' + result.text);
+      return result.text === '401';
+    });
     click('#devtools-close');
   }
 
