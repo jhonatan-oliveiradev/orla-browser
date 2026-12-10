@@ -5,6 +5,11 @@ on:
     branches: [main]
     types: [opened, reopened, synchronize, labeled]
   workflow_dispatch:
+    inputs:
+      require_signed:
+        description: Require Authenticode from the approved Orla publisher
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -39,15 +44,21 @@ jobs:
       - name: Build installer
         if: github.event_name == 'workflow_dispatch' || (github.event.pull_request.head.repo.full_name == github.repository && contains(github.event.pull_request.labels.*.name, 'windows-preview'))
         run: npm run build:installer
-      - name: Install and launch Orla
+      - name: Verify signature and exercise the installed Orla
         if: github.event_name == 'workflow_dispatch' || (github.event.pull_request.head.repo.full_name == github.repository && contains(github.event.pull_request.labels.*.name, 'windows-preview'))
         shell: pwsh
+        env:
+          ORLA_REQUIRE_SIGNED: ${{ inputs.require_signed }}
+          ORLA_EXPECTED_PUBLISHER: ${{ vars.ORLA_WINDOWS_PUBLISHER }}
         run: |
           $bundleDir = 'src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis'
           $installers = @(Get-ChildItem -Path $bundleDir -Filter '*-setup.exe' -File)
           if ($installers.Count -ne 1) {
             throw "Expected one Windows installer, found $($installers.Count)."
           }
+
+          $signArgs = @{ ExpectedPublisher = $env:ORLA_EXPECTED_PUBLISHER; RequireSigned = ($env:ORLA_REQUIRE_SIGNED -eq 'true') }
+          & ./scripts/check-windows-signature.ps1 -Path $installers[0].FullName @signArgs
 
           $installDir = Join-Path $env:RUNNER_TEMP 'Orla Browser smoke'
           $setup = Start-Process -FilePath $installers[0].FullName -ArgumentList "/S /D=$installDir" -Wait -PassThru
@@ -56,19 +67,17 @@ jobs:
           }
 
           $appPath = Join-Path $installDir 'orla-browser.exe'
-          $app = Start-Process -FilePath $appPath -PassThru
-          try {
-            $deadline = [DateTime]::UtcNow.AddSeconds(30)
-            do {
-              $app.Refresh()
-              if ($app.HasExited) { throw "Orla exited on startup with code $($app.ExitCode)." }
-              if ($app.MainWindowTitle -like '*Orla Browser*') { return }
-              Start-Sleep -Seconds 1
-            } while ([DateTime]::UtcNow -lt $deadline)
-            throw 'Orla Browser window did not open within 30 seconds.'
-          } finally {
-            if (!$app.HasExited) { Stop-Process -Id $app.Id }
+          & ./scripts/check-windows-signature.ps1 -Path $appPath @signArgs
+          node scripts/smoke-installed-windows.mjs $appPath
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          # The separate debug suite needs a clean app profile on this hosted runner.
+          $testProfile = Join-Path $env:LOCALAPPDATA 'app.orlabrowser.desktop'
+          for ($attempt = 0; (Test-Path -LiteralPath $testProfile) -and $attempt -lt 10; $attempt++) {
+            try { Remove-Item -LiteralPath $testProfile -Recurse -Force -ErrorAction Stop }
+            catch { Start-Sleep -Milliseconds 500 }
           }
+          if (Test-Path -LiteralPath $testProfile) { throw 'The installed test profile could not be reset.' }
       - name: Exercise native WebView2 flows
         if: github.event_name == 'workflow_dispatch' || (github.event.pull_request.head.repo.full_name == github.repository && contains(github.event.pull_request.labels.*.name, 'windows-preview'))
         run: |
