@@ -7,6 +7,7 @@ const settings = 'Path=' + prefix + '; HttpOnly; SameSite=Strict';
 export function createLoginFixture() {
   let challenge;
   let session;
+  let loggedOut = false;
   let automaticOpened = false;
   const cookies = (req) => new Map((req.headers.cookie || '').split('; ').map((pair) => pair.split('=')));
   function page(res, status, title, content = '') {
@@ -16,6 +17,15 @@ export function createLoginFixture() {
   function redirect(res, target, cookie) {
     res.writeHead(303, { Location: prefix + target, 'Set-Cookie': cookie, 'Cache-Control': 'no-store' });
     res.end();
+  }
+  function sessionProof(id) {
+    // A top-level 401 may open Orla's offline panel instead of displaying HTML.
+    // Report the actual protected HTTP status while keeping the same WebView alive.
+    return `<h2 id="${id}">Verificando sess&atilde;o de teste</h2><script>
+fetch('${prefix}/session', { credentials: 'same-origin', cache: 'no-store' })
+  .then(response => { document.getElementById('${id}').textContent = 'Prova HTTP ' + response.status; })
+  .catch(() => { document.getElementById('${id}').textContent = 'Prova sem resposta HTTP'; });
+</script>`;
   }
   return async function login(req, res) {
     const route = req.url.slice(prefix.length);
@@ -68,7 +78,10 @@ if (window.opener) {
 </script>`);
     }
     if (route === '' && req.method === 'GET') {
-      return page(res, 200, 'Entrada de teste', '<form method="post" action="' + prefix + '/password"><label>Senha de teste <input name="password" type="password" required></label><button>Continuar</button></form>');
+      return page(res, 200, 'Entrada de teste', '<form method="post" action="' + prefix + '/password"><label>Senha de teste <input name="password" type="password" required></label><button>Continuar</button></form>' + (loggedOut ? sessionProof('logout-proof') : ''));
+    }
+    if (route === '/private-proof' && req.method === 'GET') {
+      return page(res, 200, 'Isolamento de teste', sessionProof('private-proof'));
     }
     if (route === '/password' && form) {
       if (form.get('password') !== 'orla-fixture-only') return page(res, 401, 'Senha de teste inválida');
@@ -82,6 +95,7 @@ if (window.opener) {
       if (form?.get('code') === '162534') {
         challenge = undefined;
         session = randomUUID();
+        loggedOut = false;
         return redirect(res, '/session', [
           'orla_session=' + session + '; ' + settings + '; Max-Age=300',
           'orla_challenge=; ' + settings + '; Max-Age=0',
@@ -94,6 +108,7 @@ if (window.opener) {
       }
       if (route === '/logout' && form) {
         session = undefined;
+        loggedOut = true;
         return redirect(res, '', 'orla_session=; ' + settings + '; Max-Age=0');
       }
     }

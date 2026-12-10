@@ -66,7 +66,7 @@ $keyboard = New-Object -ComObject WScript.Shell
 $address = 'Pesquisar ou digitar endere' + [char]0x00E7 + 'o'
 $code = 'C' + [char]0x00F3 + 'digo de teste'
 $active = 'Sess' + [char]0x00E3 + 'o de teste ativa'
-$signedOut = 'Sess' + [char]0x00E3 + 'o de teste indispon' + [char]0x00ED + 'vel'
+$unauthorized = 'Prova HTTP 401'
 $login = $FixtureBase + '/orla-test-login'
 $app = Start-Process -FilePath $AppPath -PassThru
 try {
@@ -90,8 +90,8 @@ try {
     if ($app.HasExited) { throw "Orla exited after invoking the private window (code $($app.ExitCode))." }
     throw "The private-window toolbar button was invoked, but UI Automation did not see the native window: $($_.Exception.Message)"
   }
-  Enter-Text $private $address ($login + '/session')
-  Confirm-Page $private $signedOut
+  Enter-Text $private $address ($login + '/private-proof')
+  Confirm-Page $private $unauthorized
   Focus-Window $private
   [System.Windows.Forms.SendKeys]::SendWait('%{F4}')
   $null = Wait-For 'private window closed' { $null -eq (Find-Window '*Janela privada*') }
@@ -101,8 +101,9 @@ try {
   Confirm-Page $normal $active
   Click-Button $normal 'Sair'
   Confirm-Page $normal 'Entrada de teste'
-  Enter-Text $normal $address ($login + '/session')
-  Confirm-Page $normal $signedOut
+  # The fixture emits this proof only after accepting the authenticated POST.
+  # It re-requests the protected route in this same normal WebView.
+  Confirm-Page $normal $unauthorized
   Write-Output 'Installed executable: logout invalidated the synthetic session.'
 } finally {
   $app.Refresh()

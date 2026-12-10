@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { createServer } from 'node:http';
 import { test } from 'node:test';
+import { runInNewContext } from 'node:vm';
 import { createLoginFixture } from '../scripts/login-fixture.mjs';
 
 test('loopback login requires both test steps and invalidates the session on logout', async (t) => {
@@ -33,8 +34,38 @@ test('loopback login requires both test steps and invalidates the session on log
   const accepted = await request('/session', { cookie: session });
   assert.equal(accepted.status, 200);
   assert.match(await accepted.text(), /Sessão de teste ativa/);
+  assert.doesNotMatch(await (await request()).text(), /id="logout-proof"/);
+  assert.equal((await request('/logout', { body: {} })).status, 401);
+  assert.doesNotMatch(await (await request()).text(), /id="logout-proof"/);
   assert.equal((await request('/logout', { cookie: session, body: {} })).status, 303);
   assert.equal((await request('/session', { cookie: session })).status, 401);
+  const variants = [
+    [await request('/private-proof'), 'private-proof'],
+    [await request(), 'logout-proof'],
+  ];
+  for (const [response, id] of variants) {
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('cache-control'), 'no-store');
+    const html = await response.text();
+    assert.match(html, new RegExp(`id="${id}"`));
+    assert.doesNotMatch(html, /Prova HTTP 401/);
+    const script = html.match(/<script>([\s\S]+?)<\/script>/)?.[1];
+    assert.ok(script, 'proof page must probe through its WebView');
+    for (const status of [200, 401, undefined]) {
+      const result = { textContent: '' };
+      await runInNewContext(script, {
+        document: { getElementById: (value) => { assert.equal(value, id); return result; } },
+        fetch: async (url, options) => {
+          assert.equal(url, '/orla-test-login/session');
+          assert.equal(options.credentials, 'same-origin');
+          assert.equal(options.cache, 'no-store');
+          if (status === undefined) throw Error('network');
+          return { status };
+        },
+      });
+      assert.equal(result.textContent, status ? `Prova HTTP ${status}` : 'Prova sem resposta HTTP');
+    }
+  }
 });
 
 test('popup smoke has distinct manual and unsolicited endpoints', async (t) => {
