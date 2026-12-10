@@ -38,6 +38,9 @@ jobs:
         run: npm ci
       - name: Prepare Rust target
         run: rustup target add x86_64-pc-windows-msvc
+      # Direct Cargo builds do not run Tauri's beforeBuildCommand.
+      - name: Prepare bundled frontend assets
+        run: npm run prepare:ui
       - name: Exercise native WebView2 flows
         run: |
           cargo build --locked --manifest-path src-tauri/Cargo.toml --target x86_64-pc-windows-msvc --features windows-smoke,tauri/custom-protocol
