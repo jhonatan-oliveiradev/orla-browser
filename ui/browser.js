@@ -1,9 +1,14 @@
+import { CLIP_LIMIT, initClips } from './clips.js';
+import { bindSplit } from './split.js';
+import { initQuickTabs } from './quick-tabs.js';
+import { initReader } from './reader.js';
 import { initTabDrag } from './tab-drag.js';
 import { reorderTabs } from './tab-order.js';
-import { duckDuckGo, resolveNavigation } from './address.js';
-import { readBookmarkFile } from './bookmarks.js';
+import { duckDuckGo, externalSearch, resolveNavigation } from './address.js';
+import { initBookmarks, planBookmarkImport, readBookmarkFile } from './bookmarks.js';
 import { initProjects } from './projects.js';
 import { initPageActions } from './page-actions.js';
+import { initPageCapture } from './page-capture.js';
 import { initDevTools } from './devtools.js';
 import { initExtensions } from './extensions.js';
 import { initFind } from './find.js';
@@ -11,10 +16,13 @@ import { initDownloads } from './downloads.js';
 import { initOffline } from './offline.js';
 import { releaseIcon, setIcon } from './icons.js';
 import { initAppearance } from './appearance.js';
+import { initQuickSetup } from './quick-setup.js';
 import { addVisit, HISTORY_KEY, matchesPage, pageTitle, readHistory, suggestPages } from './history.js';
 import { initOmnibox } from './omnibox.js';
 import { initWebSearch, providerAddress } from './web-search.js';
 import { initHome } from './home.js';
+import { renderNotesMarkdown } from './notes-markdown.js';
+import { createFavoriteIcons, encodeFavoriteIcon, favoriteIconOrigin, setFavoriteMark } from './favorite-icons.js';
 import { initSidebar } from './sidebar.js';
 import { LEGACY_NOTE_KEY, readSavedProject, readSession, saveSnapshot, SESSION_BACKUP_KEY, SESSION_KEY, websiteAddress, workspaceNotes } from './session.js';
 import { initWorkspaces } from './workspaces.js';
@@ -41,6 +49,9 @@ const reopenButton = byId('reopen-tab');
 const favoriteButton = byId('favorite-page');
 const notesInput = byId('widget-notes');
 const notesStatus = byId('notes-status');
+const notesPreview = byId('notes-preview');
+const toggleNotesPreview = byId('notes-preview-toggle');
+let previewedNote;
 
 let snapshot = null;
 let backup = null;
@@ -60,6 +71,12 @@ const session = readSession(snapshot, legacyNote, backup);
 const projects = session.projects;
 const knownTitles = new Map(history.slice().reverse().map(({ url, title }) => [url, title]));
 const favorites = session.favorites;
+let iconStorage;
+try { iconStorage = tauri ? window.localStorage : undefined; } catch { /* Storage is optional. */ }
+const favoriteIcons = createFavoriteIcons(favorites, iconStorage);
+const favoriteMarks = new Map();
+const favoriteFolders = session.favoriteFolders;
+const folders = session.folders;
 const tabs = new Map();
 const workspaces = new Map();
 let nextId = 0;
@@ -70,6 +87,7 @@ let activeWorkspace = workspaces.get(session.activeWorkspaceId);
 let sidebarSettings = session.sidebar;
 let appearance = session.appearance;
 let searchProvider = session.searchProvider;
+let searchEngine = session.searchEngine;
 let addressDirty = false;
 let pending = Promise.resolve();
 let storageFailed = false;
@@ -89,8 +107,10 @@ async function invoke(command, args = {}) {
   return tauri.core.invoke(command, args);
 }
 
-function mountWorkspace({ id, name, notes = '', tabs: urls = [''], queries = [], pinnedIndices = [], activeIndex = 0, recentlyClosed = [] }) {
-  const workspace = { id, name, notes, activeId: nextId + activeIndex, recentlyClosed };
+function mountWorkspace({ id, name, notes = '', tabs: urls = [''], queries = [], pinnedIndices = [], activeIndex = 0, recentlyClosed = [], split, profile = null, reading = [], clips = [] }) {
+  const workspace = { id, name, notes, activeId: nextId + activeIndex, recentlyClosed, profile, reading, clips,
+    split: split ? { left: nextId + split.left, right: nextId + split.right, ratio: split.ratio } : null };
+
   workspaces.set(id, workspace);
   const pinned = new Set(pinnedIndices);
   for (const [index, url] of urls.entries()) {
@@ -107,11 +127,14 @@ function newWorkspace(name, project = {}) {
   return mountWorkspace({ ...project, id, name });
 }
 
-function serializeTabs(entries, activeId) {
+function serializeTabs(entries, activeId, split) {
+  const left = split ? entries.findIndex(([id]) => id === split.left) : -1;
+  const right = split ? entries.findIndex(([id]) => id === split.right) : -1;
   return {
     tabs: entries.map(([, tab]) => tab.url),
     queries: entries.map(([, tab]) => tab.webSearch?.query || ''),
     activeIndex: Math.max(0, entries.findIndex(([id]) => id === activeId)),
+    ...(left >= 0 && right >= 0 ? { split: { left, right, ratio: split.ratio } } : {}),
     pinnedIndices: entries.flatMap(([, tab], index) => tab.pinned ? [index] : []),
   };
 }
@@ -122,15 +145,17 @@ function saveSession() {
     const groups = new Map([...workspaces.keys()].map((id) => [id, []]));
     for (const [id, tab] of tabs) groups.get(tab.workspaceId).push([id, tab]);
     saveSnapshot(localStorage, {
-      workspaces: [...workspaces.values()].map(({ id, name, notes, activeId, recentlyClosed }) => ({
-        id, name, notes, recentlyClosed, ...serializeTabs(groups.get(id), activeId),
+      workspaces: [...workspaces.values()].map(({ id, name, notes, activeId, recentlyClosed, split, profile, reading, clips }) => ({
+        id, name, notes, recentlyClosed, profile, reading, clips, ...serializeTabs(groups.get(id), activeId, split),
       })),
       projects,
       activeWorkspaceId: activeWorkspace.id,
-      favorites: Array.from(favorites, ([url, title]) => ({ url, title })),
+      favorites: Array.from(favorites, ([url, title]) => ({ url, title, ...(favoriteFolders.has(url) ? { folder: favoriteFolders.get(url) } : {}) })),
+      folders,
       sidebar: sidebarSettings,
       appearance,
       searchProvider,
+      searchEngine,
     });
     storageFailed = false;
     return true;
@@ -154,20 +179,38 @@ const pageActions = initPageActions(invoke,
   (url) => schedule(() => openTab(url)),
 );
 
+const pageCapture = initPageCapture({
+  invoke,
+  open: openDialog,
+  layout: scheduleLayout,
+  align: async (id) => {
+    const panes = visiblePanes();
+    if (!panes.some(pane => pane.id === id)) throw new Error('Selecione uma aba visível para capturar.');
+    await invoke('show_tab', { id, focus: false, panes });
+  },
+});
+
 function render() {
   const tab = tabs.get(activeWorkspace.activeId);
   const page = tab.loaded && tab.url && !tab.failure ? { id: activeWorkspace.activeId, url: tab.url } : null;
   devtools.setPage(page);
   find.setPage(page);
   pageActions.set(page);
+  pageCapture.setPage(page);
+  byId('page-reading-save').textContent = activeWorkspace.reading.some((item) => item.url === tab.url) ? 'Remover de Ler depois' : 'Salvar para ler depois';
   workspaceControls.renderCurrent(activeWorkspace.name);
   if (notesInput.value !== activeWorkspace.notes) notesInput.value = activeWorkspace.notes;
+  if (!notesPreview.hidden && previewedNote !== notesInput.value) {
+    previewedNote = notesInput.value;
+    renderNotesMarkdown(previewedNote, notesPreview);
+  }
   byId('notes-workspace').textContent = activeWorkspace.name;
   notesStatus.textContent = storageFailed ? 'Alterações ainda não salvas.' : 'Salvo neste dispositivo';
   updateWindowTitle();
   if (!addressDirty) address.value = tab.url || tab.webSearch?.query || '';
   home.hidden = tab.loaded || Boolean(tab.webSearch);
   showOffline(tab.failure);
+  renderSplit();
   webSearch.render(tab.webSearch);
   for (const button of document.querySelectorAll('[data-tab-action]')) {
     button.disabled = !tab.loaded;
@@ -183,14 +226,25 @@ function render() {
 
 function renderFavorites() {
   const list = byId('favorites-list');
+  const expanded = new Set([...list.querySelectorAll('details[open]')].map((node) => node.dataset.folder));
   list.replaceChildren();
+  favoriteMarks.clear();
+  favoriteIcons.prune();
+  const folders = new Map();
   byId('favorites-empty').hidden = favorites.size > 0;
   for (const [url, title] of favorites) {
     const button = document.createElement('button');
     const mark = document.createElement('span');
     mark.className = 'favorite-mark';
     mark.setAttribute('aria-hidden', 'true');
-    mark.textContent = Array.from(title)[0].toLocaleUpperCase('pt-BR');
+    const placeholder = document.createElement('span');
+    placeholder.textContent = Array.from(title)[0].toLocaleUpperCase('pt-BR');
+    mark.append(placeholder);
+    setFavoriteMark(mark, favoriteIcons.get(url));
+    const origin = favoriteIconOrigin(url);
+    const marks = favoriteMarks.get(origin) || [];
+    marks.push(mark);
+    favoriteMarks.set(origin, marks);
     const text = document.createElement('span');
     const name = document.createElement('strong');
     name.textContent = title;
@@ -200,35 +254,143 @@ function renderFavorites() {
     button.append(mark, text);
     button.title = url;
     button.addEventListener('click', () => schedule(() => go(url)));
-    list.append(button);
+    let destination = list;
+    const path = favoriteFolders.get(url) || [];
+    for (let i = 0; i < path.length; i++) {
+      const key = JSON.stringify(path.slice(0, i + 1));
+      if (!folders.has(key)) {
+        const folder = document.createElement('details');
+        folder.className = 'bookmark-folder';
+        folder.dataset.folder = key;
+        folder.open = expanded.has(key);
+        const name = document.createElement('summary');
+        name.textContent = path[i];
+        const contents = document.createElement('div');
+        contents.className = 'bookmark-folder-items';
+        folder.append(name, contents);
+        destination.append(folder);
+        folders.set(key, contents);
+      }
+      destination = folders.get(key);
+    }
+    destination.append(button);
   }
 }
 
 const bookmarkFile = byId('bookmarks-file');
-byId('bookmarks-import').addEventListener('click', () => bookmarkFile.click());
-bookmarkFile.addEventListener('change', async () => {
-  const file = bookmarkFile.files[0];
-  bookmarkFile.value = '';
-  if (!file) return;
-  const feedback = byId('bookmarks-status');
+const bookmarkProfileFile = byId('bookmarks-profile-file');
+const bookmarkDialog = byId('bookmark-import-dialog');
+const bookmarkChoose = byId('bookmarks-import');
+const bookmarkProfileChoose = byId('bookmarks-import-profile');
+const bookmarkUndo = byId('bookmarks-undo');
+const bookmarkStatus = byId('bookmarks-status');
+const bookmarkConfirm = byId('bookmarks-confirm');
+let bookmarkPreview = null;
+let undoBookmarks = [];
+let bookmarkOpener = bookmarkChoose;
+let bookmarkReading = false;
+
+bookmarkChoose.addEventListener('click', () => bookmarkFile.click());
+bookmarkProfileChoose.addEventListener('click', () => bookmarkProfileFile.click());
+
+async function openBookmarkPreview(input, opener, profile) {
+  const file = input.files[0];
+  input.value = '';
+  if (!file || bookmarkReading || bookmarkDialog.open) return;
+  bookmarkReading = true;
+  bookmarkOpener = opener;
+  bookmarkChoose.disabled = true;
+  bookmarkProfileChoose.disabled = true;
+  bookmarkStatus.textContent = '';
   try {
-    const incoming = await readBookmarkFile(file);
-    const added = [];
-    for (const [url, title] of incoming) {
-      if (favorites.has(url)) continue;
-      favorites.set(url, title);
-      added.push(url);
-    }
-    if (added.length && !saveSession()) {
-      for (const url of added) favorites.delete(url);
-      throw new Error('Não foi possível salvar os favoritos neste dispositivo.');
-    }
-    renderFavorites();
-    render();
-    feedback.textContent = added.length ? added.length + (added.length === 1 ? ' favorito importado.' : ' favoritos importados.') : 'Os favoritos do arquivo já estão salvos.';
+    bookmarkPreview = await readBookmarkFile(file, { profile });
+    const { additions, duplicates, ignored, folderCount } = planBookmarkImport(bookmarkPreview, favorites);
+    byId('bookmarks-preview-summary').textContent =
+      `${additions.length} novos · ${folderCount} pastas · ${duplicates} repetidos · ${ignored} incompatíveis`;
+    const paths = [...new Set(additions.map(({ folder }) => folder.join(' › ')).filter(Boolean))];
+    const sample = byId('bookmarks-preview-folders');
+    sample.textContent = paths.slice(0, 4).join(' · ') + (paths.length > 4 ? ' · …' : '');
+    sample.hidden = paths.length === 0;
+    bookmarkConfirm.disabled = additions.length === 0;
+    bookmarkDialog.showModal();
   } catch (error) {
-    feedback.textContent = error.message;
+    bookmarkStatus.textContent = error.message;
+  } finally {
+    bookmarkReading = false;
+    bookmarkChoose.disabled = false;
+    bookmarkProfileChoose.disabled = false;
   }
+}
+
+bookmarkFile.addEventListener('change', () => openBookmarkPreview(bookmarkFile, bookmarkChoose, false));
+bookmarkProfileFile.addEventListener('change', () => openBookmarkPreview(bookmarkProfileFile, bookmarkProfileChoose, true));
+
+byId('bookmarks-cancel').addEventListener('click', () => bookmarkDialog.close());
+bookmarkDialog.addEventListener('close', () => {
+  // Guard against a queued close event from a previous opening.
+  if (!bookmarkDialog.open) bookmarkPreview = null;
+  if (!bookmarkDialog.open && !home.hidden) bookmarkOpener.focus();
+});
+bookmarkConfirm.addEventListener('click', () => {
+  if (!bookmarkPreview) return;
+  const { additions, duplicates, ignored } = planBookmarkImport(bookmarkPreview, favorites);
+  if (!additions.length) {
+    bookmarkStatus.textContent = 'Nenhum favorito novo para importar.';
+    bookmarkDialog.close();
+    return;
+  }
+  for (const { url, title, folder } of additions) {
+    favorites.set(url, title);
+    if (folder.length) favoriteFolders.set(url, folder);
+  }
+  if (!saveSession()) {
+    for (const { url } of additions) {
+      favorites.delete(url);
+      favoriteFolders.delete(url);
+    }
+    bookmarkStatus.textContent = 'Não foi possível salvar os favoritos neste dispositivo.';
+    bookmarkDialog.close();
+    return;
+  }
+  undoBookmarks = additions;
+  bookmarkUndo.hidden = false;
+  renderFavorites();
+  render();
+  bookmarkStatus.textContent = `Importados: ${additions.length}. Repetidos: ${duplicates}. Incompatíveis: ${ignored}.`;
+  bookmarkDialog.close();
+});
+bookmarkUndo.addEventListener('click', () => {
+  if (!undoBookmarks.length) return;
+  for (const { url } of undoBookmarks) {
+    favorites.delete(url);
+    favoriteFolders.delete(url);
+  }
+  if (!saveSession()) {
+    for (const { url, title, folder } of undoBookmarks) {
+      favorites.set(url, title);
+      if (folder.length) favoriteFolders.set(url, folder);
+    }
+    bookmarkStatus.textContent = 'Não foi possível desfazer a importação neste dispositivo.';
+    return;
+  }
+  undoBookmarks = [];
+  bookmarkUndo.hidden = true;
+  renderFavorites();
+  render();
+  bookmarkStatus.textContent = 'Última importação desfeita.';
+  bookmarkChoose.focus();
+});
+
+toggleNotesPreview.addEventListener('click', () => {
+  const show = notesPreview.hidden;
+  notesPreview.hidden = !show;
+  notesInput.hidden = show;
+  toggleNotesPreview.textContent = show ? 'Editar nota' : 'Prévia Markdown';
+  toggleNotesPreview.setAttribute('aria-pressed', String(show));
+  if (show) {
+    previewedNote = notesInput.value;
+    renderNotesMarkdown(previewedNote, notesPreview);
+  } else notesInput.focus();
 });
 
 notesInput.addEventListener('input', () => {
@@ -260,6 +422,8 @@ function orderedTabs() {
 }
 
 function renderResume() {
+  clipControls.render(activeWorkspace);
+  renderReadingList();
   const open = byId('resume-open');
   const closed = byId('resume-closed');
   open.replaceChildren();
@@ -329,7 +493,27 @@ byId('history-delete-all').addEventListener('click', () => {
   historyFilter.focus();
 });
 
-const resetHome = initHome(renderResume);
+const pomodoroNotice = byId('pomodoro-notice');
+const pomodoroNoticeText = byId('pomodoro-notice-text');
+const { reset: resetHome, showPomodoro, pomodoro } = initHome(renderResume, {
+  syncAlarm: (token, delayMs) => {
+    if (tauri) void invoke('set_pomodoro_alarm', { token, delayMs }).catch(() => {});
+  },
+  onNotice: (message) => {
+    if (pomodoroNoticeText.textContent === message) return;
+    pomodoroNotice.hidden = !message;
+    pomodoroNoticeText.textContent = message;
+    queueMicrotask(scheduleLayout);
+  },
+});
+byId('pomodoro-notice-open').addEventListener('click', () => schedule(async () => {
+  if (home.hidden) await openTab();
+  showPomodoro();
+}));
+byId('pomodoro-notice-dismiss').addEventListener('click', () => {
+  pomodoro.acknowledge();
+  address.focus();
+});
 
 function showCurrentAddress() {
   addressDirty = false;
@@ -338,9 +522,75 @@ function showCurrentAddress() {
   address.value = tab.url || tab.webSearch?.query || '';
 }
 
-function stagePosition() {
-  const { x, y, width, height } = stage.getBoundingClientRect();
-  return { viewport: { x, y, width, height } };
+const splitView = byId('split-view');
+
+function presentedSplit() {
+  const split = activeWorkspace.split;
+  if (!split || ![split.left, split.right].includes(activeWorkspace.activeId)) return null;
+  return [split.left, split.right].every((id) => tabs.get(id)?.url && !tabs.get(id).failure) ? split : null;
+}
+
+function renderSplit() {
+  const split = presentedSplit();
+  splitView.hidden = !split;
+  if (!split) return;
+  const percent = Math.round(split.ratio * 100);
+  splitView.style.setProperty('--split-left', percent + '%');
+  byId('split-divider').setAttribute('aria-valuenow', percent);
+  for (const side of ['left', 'right']) {
+    const id = split[side];
+    const tab = tabs.get(id);
+    const button = byId('split-' + side + '-title');
+    button.textContent = tab.title || new URL(tab.url).hostname;
+    button.title = tab.url;
+    button.setAttribute('aria-current', String(id === activeWorkspace.activeId));
+  }
+}
+
+function viewportFor(id) {
+  const split = presentedSplit();
+  const pane = split ? byId(id === split.left ? 'split-left' : 'split-right') : stage;
+  const { x, y, width, height } = pane.getBoundingClientRect();
+  return { x, y, width, height };
+}
+
+function visibleIds() {
+  const split = presentedSplit();
+  return split ? [split.left, split.right] : [activeWorkspace.activeId];
+}
+
+function visiblePanes() {
+  return document.querySelector('dialog[open]') ? [] : visibleIds().filter((id) => {
+    const tab = tabs.get(id);
+    return tab.loaded && tab.url && !tab.failure;
+  }).map((id) => ({ id, viewport: viewportFor(id) }));
+}
+
+bindSplit(splitView, (ratio) => {
+  const split = presentedSplit();
+  if (!split) return;
+  split.ratio = ratio;
+  renderSplit();
+  scheduleLayout();
+}, saveSession);
+for (const side of ['left', 'right']) {
+  byId('split-' + side + '-title').addEventListener('click', () => schedule(() => selectTab(presentedSplit()?.[side])));
+}
+byId('split-close').addEventListener('click', () => schedule(async () => {
+  activeWorkspace.split = null;
+  saveSession();
+  await syncView();
+}));
+
+function setSplitFocus(id) {
+  const split = presentedSplit();
+  if (!split || activeWorkspace.activeId === id || (id !== split.left && id !== split.right)) return;
+  activeWorkspace.activeId = id;
+  omnibox.close();
+  showCurrentAddress();
+  render();
+  refreshTabList();
+  saveSession();
 }
 
 async function selectTab(id) {
@@ -434,13 +684,17 @@ function updateTabTitle(id, url, title) {
     tab.visit.title = title;
     saveHistory();
   }
-  if (tab.workspaceId === activeWorkspace.id) refreshTabList();
+  if (tab.workspaceId === activeWorkspace.id) {
+    refreshTabList();
+    renderSplit();
+  }
 }
 
 function resetTabPreview(tab) {
   delete tab.socialTitle;
   delete tab.description;
   delete tab.thumbnail;
+  delete tab.favicon;
   delete tab.ready;
 }
 
@@ -648,6 +902,7 @@ function detachActiveWorkspaceTab(id) {
   const ids = orderedTabs().map(([tabId]) => tabId);
   const index = ids.indexOf(id);
   tabs.delete(id);
+  if (activeWorkspace.split && [activeWorkspace.split.left, activeWorkspace.split.right].includes(id)) activeWorkspace.split = null;
   if (id !== activeWorkspace.activeId) return;
   if (ids.length === 1) createTab();
   else activeWorkspace.activeId = ids[index + 1] ?? ids[index - 1];
@@ -663,26 +918,30 @@ async function syncView(focusTabId) {
   refreshTabList();
   if (!home.hidden && !byId('home-resume').hidden) renderResume();
   if (!tauri) return;
-  const tab = tabs.get(activeWorkspace.activeId);
-  if (!tab.url || tab.failure || document.querySelector('dialog[open]')) {
-    await invoke('show_tab', { id: null, focus: Boolean(tab.failure) });
-    return;
-  }
-  if (!tab.loaded) {
-    await invoke('show_tab', { id: null });
-    try {
-      await invoke('navigate_tab', { id: activeWorkspace.activeId, address: tab.url, ...stagePosition() });
-    } catch {
-      tab.failure = 'navigation';
+  if (!document.querySelector('dialog[open]')) {
+    for (const id of visibleIds()) {
+      const tab = tabs.get(id);
+      if (!tab?.url || tab.failure || tab.loaded) continue;
+      // If one split navigation already failed, use the now-visible layout for the next view.
+      renderSplit();
+      try {
+        await invoke('navigate_tab', { id, address: tab.url, viewport: viewportFor(id), profile: activeWorkspace.profile });
+      } catch {
+        tab.failure = 'navigation';
+      }
       tab.loaded = true;
-      render();
-      return;
     }
-    tab.loaded = true;
     render();
+    await pageActions.apply().catch(showError);
   }
-  await pageActions.apply().catch(showError);
-  await invoke('show_tab', { id: activeWorkspace.activeId, focus: focusTabId === activeWorkspace.activeId, ...stagePosition() });
+  const panes = visiblePanes();
+  const active = tabs.get(activeWorkspace.activeId);
+  const hasActivePane = panes.some(({ id }) => id === activeWorkspace.activeId);
+  await invoke('show_tab', {
+    id: hasActivePane ? activeWorkspace.activeId : null,
+    focus: (hasActivePane && focusTabId === activeWorkspace.activeId) || Boolean(active.failure && !panes.length),
+    panes,
+  });
 }
 
 async function go(url) {
@@ -694,7 +953,7 @@ async function go(url) {
   const id = activeWorkspace.activeId;
   const tab = tabs.get(id);
   try {
-    await invoke('navigate_tab', { id, address: target, ...stagePosition() });
+    await invoke('navigate_tab', { id, address: target, viewport: viewportFor(id), profile: activeWorkspace.profile });
     delete tab.failure;
   } catch {
     tab.failure = 'navigation';
@@ -712,12 +971,17 @@ async function go(url) {
   await syncView(id);
 }
 
-function openDialog(dialog) {
-  schedule(async () => {
-    if (document.querySelector('dialog[open]')) return;
+function openDialog(dialog, canOpen = () => true) {
+  return schedule(async () => {
+    if (document.querySelector('dialog[open]') || !canOpen()) return false;
     omnibox.close();
     if (tauri) await invoke('show_tab', { id: null });
+    if (!canOpen()) {
+      await syncView();
+      return false;
+    }
     dialog.showModal();
+    return true;
   });
 }
 
@@ -740,13 +1004,19 @@ function workspaceOptions() {
   for (const { workspaceId, url, webSearch } of tabs.values()) {
     if (url || webSearch) counts.set(workspaceId, (counts.get(workspaceId) || 0) + 1);
   }
-  return [...workspaces.values()].map(({ id, name }) => ({ id, name, count: counts.get(id) || 0 }));
+  return [...workspaces.values()].map(({ id, name, profile }) => ({ id, name, profile, count: counts.get(id) || 0 }));
 }
 
-function moveTabToWorkspace(tabId, workspaceId) {
+async function moveTabToWorkspace(tabId, workspaceId) {
   const target = workspaces.get(workspaceId);
   const tab = tabs.get(tabId);
   if (!target || target === activeWorkspace || tab?.workspaceId !== activeWorkspace.id || !hasContent(tab)) return false;
+  if (tab.loaded && target.profile !== activeWorkspace.profile) {
+    await invoke('tab_action', { id: tabId, action: 'close' });
+    tab.loaded = false;
+    delete tab.failure;
+    resetTabPreview(tab);
+  }
   detachActiveWorkspaceTab(tabId);
   const targetEntries = workspaceTabs(target);
   if (targetEntries.length === 1 && !hasContent(targetEntries[0][1])) {
@@ -769,6 +1039,8 @@ function openTabOptions(id) {
   closeTabPreview();
   optionsTabId = id;
   byId('tab-dialog-title').textContent = tabRows.get(id).select.getAttribute('aria-label');
+  const active = tabs.get(activeWorkspace.activeId);
+  byId('tab-menu-split').disabled = id === activeWorkspace.activeId || !tab.url || !active?.url || Boolean(tab.failure || active.failure);
   byId('tab-menu-pin').disabled = !tab.url;
   byId('tab-menu-pin').textContent = tab.pinned ? 'Desafixar aba' : 'Fixar aba';
   byId('tab-menu-up').disabled = neighboringTab(id, -1) === undefined;
@@ -790,6 +1062,15 @@ function tabOption(action) {
   });
 }
 
+byId('tab-menu-split').addEventListener('click', () => tabOption(async (id) => {
+  const left = activeWorkspace.activeId;
+  if (left === id || !tabs.get(left)?.url || !tabs.get(id)?.url) return;
+  activeWorkspace.split = { left, right: id, ratio: .5 };
+  activeWorkspace.activeId = id;
+  showCurrentAddress();
+  saveSession();
+  await syncView(id);
+}));
 byId('tab-menu-pin').addEventListener('click', () => tabOption(togglePin));
 byId('tab-menu-up').addEventListener('click', () => tabOption((id) => nudgeTab(id, -1)));
 byId('tab-menu-down').addEventListener('click', () => tabOption((id) => nudgeTab(id, 1)));
@@ -805,8 +1086,8 @@ byId('tab-menu-duplicate').addEventListener('click', () => tabOption(async (_, t
 byId('tab-menu-move-form').addEventListener('submit', (event) => {
   event.preventDefault();
   const target = Number(byId('tab-menu-space').value);
-  tabOption((id) => {
-    if (moveTabToWorkspace(id, target)) return syncView();
+  tabOption(async (id) => {
+    if (await moveTabToWorkspace(id, target)) return syncView();
   });
 });
 
@@ -816,33 +1097,51 @@ const workspaceControls = initWorkspaces({
     spaces: workspaceOptions(),
     activeId: activeWorkspace.id,
     canMove: hasContent(tabs.get(activeWorkspace.activeId)),
-    canRemove: workspaces.size > 1 && !activeWorkspace.notes.trim() && workspaceTabs().every(([, tab]) => !hasContent(tab)),
+    canRemove: workspaces.size > 1 && !activeWorkspace.notes.trim() && !activeWorkspace.reading.length && !activeWorkspace.clips.length && workspaceTabs().every(([, tab]) => !hasContent(tab)),
   }),
   select: (id) => schedule(() => {
     const workspace = workspaces.get(id);
     if (workspace) switchWorkspace(workspace);
   }),
-  create: (name) => schedule(() => switchWorkspace(newWorkspace(name))),
+  create: (name, isolated) => schedule(() => {
+    const profile = isolated ? Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, '0')).join('') : null;
+    switchWorkspace(newWorkspace(name, { profile }));
+  }),
+  createFromLinks: (name, seed) => schedule(() => {
+    const previous = activeWorkspace;
+    const firstNewId = nextId;
+    const workspace = newWorkspace(name, seed);
+    activeWorkspace = workspace;
+    if (!saveSession()) {
+      activeWorkspace = previous;
+      workspaces.delete(workspace.id);
+      for (let id = firstNewId; id < nextId; id++) tabs.delete(id);
+      nextId = firstNewId;
+      return false;
+    }
+    switchWorkspace(workspace, workspace.activeId, { persist: false });
+    return true;
+  }),
   rename: (name) => schedule(() => {
     activeWorkspace.name = name;
     saveSession();
     workspaceControls.renderCurrent(name);
     workspaceControls.renderDialog();
   }),
-  move: (id) => schedule(() => {
-    if (moveTabToWorkspace(activeWorkspace.activeId, id)) workspaceControls.close();
+  move: (id) => schedule(async () => {
+    if (await moveTabToWorkspace(activeWorkspace.activeId, id)) workspaceControls.close();
   }),
   remove: () => schedule(() => {
     const target = [...workspaces.values()].find((workspace) => workspace !== activeWorkspace);
     const entries = workspaceTabs();
-    if (!target || activeWorkspace.notes.trim() || entries.some(([, tab]) => hasContent(tab))) return;
+    if (!target || activeWorkspace.notes.trim() || activeWorkspace.reading.length || activeWorkspace.clips.length || entries.some(([, tab]) => hasContent(tab))) return;
     for (const [id] of entries) tabs.delete(id);
     workspaces.delete(activeWorkspace.id);
     switchWorkspace(target);
   }),
 });
 
-function switchWorkspace(workspace, tabId = workspace.activeId) {
+function switchWorkspace(workspace, tabId = workspace.activeId, { persist = true } = {}) {
   omnibox.close();
   closeTabPreview();
   activeWorkspace = workspace;
@@ -850,7 +1149,7 @@ function switchWorkspace(workspace, tabId = workspace.activeId) {
   tabFilter.value = '';
   tabDrag.end();
   showCurrentAddress();
-  saveSession();
+  if (persist) saveSession();
   workspaceControls.close();
 }
 
@@ -869,10 +1168,10 @@ const projectControls = initProjects({
   save: (name) => {
     const entries = workspaceTabs().filter(([, tab]) => hasContent(tab));
     const project = readSavedProject({
-      name, savedAt: Date.now(), notes: activeWorkspace.notes,
-      ...serializeTabs(entries, activeWorkspace.activeId),
+      name, savedAt: Date.now(), notes: activeWorkspace.notes, clips: activeWorkspace.clips,
+      ...serializeTabs(entries, activeWorkspace.activeId, activeWorkspace.split),
     });
-    if (!project) return 'Abra uma página ou escreva uma nota antes de salvar a sessão.';
+    if (!project) return 'Abra uma página, escreva uma nota ou crie uma captura antes de salvar a sessão.';
     return addProject(project) || 'Não foi possível gravar a sessão neste dispositivo.';
   },
   restore: (project) => schedule(async () => {
@@ -923,10 +1222,18 @@ for (const button of [byId('new-tab'), byId('add-tab')]) {
 reopenButton.addEventListener('click', () => schedule(reopenTab));
 tabFilter.addEventListener('input', () => { tabDrag.end(); refreshTabList(); });
 favoriteButton.addEventListener('click', () => {
-  const url = tabs.get(activeWorkspace.activeId).url;
+  const { url, favicon } = tabs.get(activeWorkspace.activeId);
   if (!url) return;
-  if (favorites.has(url)) favorites.delete(url);
-  else favorites.set(url, new URL(url).hostname);
+  if (favorites.has(url)) {
+    favorites.delete(url);
+    favoriteFolders.delete(url);
+    // A later re-favorite is an independent user action, not part of undo.
+    undoBookmarks = undoBookmarks.filter((entry) => entry.url !== url);
+    bookmarkUndo.hidden = !undoBookmarks.length;
+  } else {
+    favorites.set(url, new URL(url).hostname);
+    if (favicon) favoriteIcons.remember(url, favicon);
+  }
   saveSession();
   renderFavorites();
   setIcon(favoriteButton, favorites.has(url) ? 'starred' : 'star', true);
@@ -985,6 +1292,8 @@ const webSearch = initWebSearch({
 
 async function searchWeb(query) {
   if (Array.from(query).length > 300) throw new Error('Digite uma pesquisa de até 300 caracteres.');
+  const external = externalSearch(searchEngine, query);
+  if (external) return go(external);
   if (tabs.get(activeWorkspace.activeId).url) createTab();
   const tab = tabs.get(activeWorkspace.activeId);
   tab.webSearch = searchState(query);
@@ -1098,9 +1407,140 @@ address.addEventListener('keydown', (event) => {
   address.select();
 });
 
+const clipControls = initClips({
+  open: openDialog,
+  save: (workspace, item) => {
+    if (workspaces.get(workspace.id) !== workspace) return 'O espaço não está disponível.';
+    const previous = workspace.clips;
+    if (!item.id && previous.length >= CLIP_LIMIT) return 'O espaço chegou ao limite de 60 capturas.';
+    workspace.clips = item.id
+      ? previous.map((old) => old.id === item.id ? item : old)
+      : [{ ...item, id: crypto.randomUUID() }, ...previous];
+    if (saveSession()) return;
+    workspace.clips = previous;
+    return 'Não foi possível salvar a captura neste dispositivo.';
+  },
+  remove: (workspace, id) => {
+    const previous = workspace.clips;
+    workspace.clips = previous.filter((item) => item.id !== id);
+    if (saveSession()) return true;
+    workspace.clips = previous;
+    return false;
+  },
+  navigate: (workspace, url) => schedule(() => {
+    if (workspaces.get(workspace.id) !== workspace) return;
+    if (workspace !== activeWorkspace) switchWorkspace(workspace);
+    const existing = workspaceTabs(workspace).find(([, tab]) => tab.url === url);
+    return existing ? selectTab(existing[0]) : openTab(url);
+  }),
+});
+
+async function capturePage() {
+  const workspace = activeWorkspace;
+  const id = workspace.activeId;
+  const tab = tabs.get(id);
+  if (!tab?.url || !tab.loaded || tab.failure) return;
+  const { url } = tab;
+  try {
+    const selection = await invoke('page_selection', { id });
+    if (workspace !== activeWorkspace || workspace.activeId !== id || websiteAddress(selection?.url) !== url) {
+      throw new Error('A página mudou durante a captura. Tente novamente.');
+    }
+    byId('page-dialog').close();
+    clipControls.edit(workspace, { url, title: tab.title || new URL(url).hostname, text: selection.text });
+  } catch (error) {
+    if (byId('page-dialog').open) byId('page-options-status').textContent = String(error.message ?? error);
+    else showError(error);
+  }
+}
+
+byId('page-reference').addEventListener('click', () => schedule(capturePage));
+
+const openQuickTabs = initQuickTabs(openDialog, () => {
+  const spaces = [activeWorkspace, ...[...workspaces.values()].filter((workspace) => workspace !== activeWorkspace)];
+  return spaces.flatMap((workspace) => [
+    { title: workspace.name, workspaceId: workspace.id },
+    ...workspace.clips.map((clip) => ({
+      clip, title: clip.title, url: clip.url, workspace: workspace.name, workspaceId: workspace.id,
+      searchText: clip.text + ' ' + clip.note,
+    })),
+    ...workspaceTabs(workspace).map(([id, tab]) => ({
+      id, workspaceId: workspace.id, workspace: workspace.name, url: tab.url,
+      title: tab.title || (tab.url ? new URL(tab.url).hostname : tab.webSearch?.query || 'Nova aba'),
+    })),
+  ]);
+}, ({ id, workspaceId, clip }) => schedule(async () => {
+  const workspace = workspaces.get(workspaceId);
+  if (!workspace) return;
+  if (clip) clipControls.edit(workspace, clip);
+  else await selectTab(id ?? workspace.activeId);
+}));
+byId('quick-tabs-toggle').addEventListener('click', openQuickTabs);
+
+function openPrivate() {
+  return invoke('open_private');
+}
+byId('private-window').addEventListener('click', () => schedule(async () => {
+  await openPrivate();
+  workspaceControls.close();
+}));
+
+const openReader = initReader(invoke, openDialog);
+byId('page-reader').addEventListener('click', () => void openReader(activeWorkspace.activeId));
+byId('page-reading-save').addEventListener('click', () => {
+  const { url, title } = tabs.get(activeWorkspace.activeId);
+  if (!url) return;
+  const reading = activeWorkspace.reading;
+  const index = reading.findIndex((item) => item.url === url);
+  if (index < 0) {
+    reading.unshift({ url, title: title || new URL(url).hostname });
+    if (reading.length > 100) reading.pop();
+  } else reading.splice(index, 1);
+  saveSession();
+  renderReadingList();
+  byId('page-reading-save').textContent = index < 0 ? 'Remover de Ler depois' : 'Salvar para ler depois';
+  byId('page-options-status').textContent = index < 0 ? 'Página salva neste espaço.' : 'Página removida da lista.';
+});
+
+function renderReadingList() {
+  const reading = activeWorkspace.reading;
+  const list = byId('reading-list');
+  list.replaceChildren();
+  byId('reading-list-empty').hidden = Boolean(reading.length);
+  for (const { url, title } of reading) {
+    const row = resumeRow(url, () => openTab(url), title);
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.textContent = 'Remover';
+    remove.setAttribute('aria-label', 'Remover da lista: ' + title);
+    remove.addEventListener('click', () => {
+      const index = reading.findIndex((item) => item.url === url);
+      if (index >= 0) reading.splice(index, 1);
+      saveSession();
+      renderReadingList();
+      (list.querySelector('button') ?? byId('home-resume-tab')).focus();
+    });
+    row.append(remove);
+    list.append(row);
+  }
+}
+
+initBookmarks(favorites, favoriteFolders, folders, () => {
+  const saved = saveSession();
+  if (saved) { undoBookmarks = []; bookmarkUndo.hidden = true; }
+  renderFavorites();
+  return saved;
+}, openDialog, (url) => schedule(() => go(url)));
+
 function runShortcut(action) {
   if (document.querySelector('dialog[open]')) return false;
   switch (action) {
+    case 'capture':
+      if (!tabs.get(activeWorkspace.activeId)?.url) return false;
+      schedule(capturePage);
+      return true;
+    case 'quick-tabs': openQuickTabs(); return true;
+    case 'private': schedule(openPrivate); return true;
     case 'find':
       omnibox.close();
       return find.open();
@@ -1142,7 +1582,7 @@ document.addEventListener('keydown', (event) => {
   if (!event.ctrlKey || event.repeat) return;
   const key = event.key.toLowerCase();
   const action = ({ '+': 'zoom-in', '=': 'zoom-in', '-': 'zoom-out' })[key] || (event.shiftKey
-    ? { t: 'reopen-tab', tab: 'previous-tab' }
+    ? { t: 'reopen-tab', tab: 'previous-tab', k: 'quick-tabs', n: 'private', y: 'capture' }
     : { f: 'find', l: 'address', t: 'new-tab', w: 'close-tab', tab: 'next-tab', '0': 'zoom-reset' })[key];
   if (runShortcut(action)) event.preventDefault();
 });
@@ -1160,7 +1600,7 @@ function scheduleLayout() {
     resizePending = false;
     resizing = true;
     try {
-      await invoke('resize_tabs', stagePosition());
+      await invoke('resize_tabs', { panes: visiblePanes() });
     } catch (error) {
       showError(error);
     } finally {
@@ -1170,7 +1610,7 @@ function scheduleLayout() {
   });
 }
 
-initAppearance(appearance, (settings) => {
+const appearanceControls = initAppearance(appearance, (settings) => {
   appearance = settings;
   saveSession();
 });
@@ -1180,19 +1620,44 @@ for (const element of document.querySelectorAll('[data-static-icon]')) {
 }
 const sidebarToggle = byId('tabs-toggle');
 setIcon(sidebarToggle, sidebarSettings.collapsed ? 'sidebarClosed' : 'sidebar');
-initSidebar({
+const sidebarControls = initSidebar({
   ...sidebarSettings,
   onChange(settings) {
     const changedMode = settings.collapsed !== sidebarSettings.collapsed;
     sidebarSettings = settings;
     if (changedMode) {
-      setIcon(sidebarToggle, settings.collapsed ? 'sidebarClosed' : 'sidebar', true);
+      setIcon(sidebarToggle, settings.collapsed ? 'sidebarClosed' : 'sidebar', appearance.motion);
       tabFilter.value = '';
       refreshTabList();
     }
     saveSession();
   },
   onResize: scheduleLayout,
+});
+function currentSetup() {
+  return { appearance, sidebar: sidebarSettings, searchEngine };
+}
+initQuickSetup({
+  getCurrent: currentSetup,
+  openDialog,
+  apply(next) {
+    const previous = currentSetup();
+    appearance = next.appearance;
+    sidebarSettings = next.sidebar;
+    searchEngine = next.searchEngine;
+    if (!saveSession()) {
+      appearance = previous.appearance;
+      sidebarSettings = previous.sidebar;
+      searchEngine = previous.searchEngine;
+      return false;
+    }
+    appearanceControls.set(appearance);
+    sidebarControls.set(sidebarSettings);
+    setIcon(sidebarToggle, sidebarSettings.collapsed ? 'sidebarClosed' : 'sidebar');
+    if (sidebarSettings.collapsed !== previous.sidebar.collapsed) tabFilter.value = '';
+    refreshTabList();
+    return true;
+  },
 });
 renderFavorites();
 if (session.recovered) {
@@ -1223,9 +1688,9 @@ if (tauri) {
       if (payload.failure) {
         tab.failure = payload.failure;
         tab.loaded = true;
-        if (id === activeWorkspace.activeId) {
+        if (tab.workspaceId === activeWorkspace.id) {
           await syncView();
-          byId('offline-retry').focus();
+          if (id === activeWorkspace.activeId) byId('offline-retry').focus();
         }
         return;
       }
@@ -1254,6 +1719,19 @@ if (tauri) {
       if (!tab.title) updateTabTitle(id, url, pageTitle(payload.page.title) || tab.socialTitle);
       if (!tabPreview.hidden && Number(previewTarget?.dataset.tabId) === id) renderTabPreview();
     }));
+    await tauri.event.listen('orla-favicon', ({ payload }) => schedule(() => {
+      const tab = typeof payload.id === 'string' && tabs.get(Number(payload.id.slice(4)));
+      const url = websiteAddress(payload.url);
+      if (!tab || !url || tab.url !== url || tab.failure) return;
+      const data = encodeFavoriteIcon(payload.png);
+      if (!data) return;
+      tab.favicon = data;
+      if (favoriteIcons.remember(url, data)) {
+        for (const mark of favoriteMarks.get(favoriteIconOrigin(url)) || []) {
+          setFavoriteMark(mark, favoriteIcons.get(url));
+        }
+      }
+    }));
     await tauri.event.listen('orla-tab-preview', ({ payload }) => {
       const tab = tabs.get(payload.id);
       const url = websiteAddress(payload.url);
@@ -1263,15 +1741,7 @@ if (tauri) {
       tab.thumbnail = 'data:image/jpeg;base64,' + data;
       if (!tabPreview.hidden && Number(previewTarget?.dataset.tabId) === payload.id) renderTabPreview();
     });
-    await tauri.event.listen('orla-new-tab', ({ payload }) => schedule(() => {
-      const url = websiteAddress(payload.url);
-      const source = tabs.get(Number(payload.id.slice(4)));
-      if (!url || !source) return;
-      const workspace = workspaces.get(source.workspaceId);
-      if (workspace === activeWorkspace) return openTab(url);
-      createTab(url, false, workspace);
-      saveSession();
-    }));
+    await tauri.event.listen('orla-pomodoro-complete', ({ payload }) => pomodoro.completed(payload));
     await tauri.event.listen('orla-download', ({ payload }) => downloads.update(payload));
     await tauri.event.listen('orla-download-error', ({ payload }) => downloads.reportError(payload));
     await tauri.event.listen('orla-find', ({ payload }) => find.receive(payload));
@@ -1282,9 +1752,17 @@ if (tauri) {
       downloads.reportError(error);
     }
     await tauri.event.listen('orla-devtools', ({ payload }) => devtools.handle(payload));
-    await tauri.event.listen('orla-shortcut', ({ payload }) => runShortcut(payload));
+    await tauri.event.listen('orla-tab-focus', ({ payload }) => schedule(() => setSplitFocus(payload)));
+    await tauri.event.listen('orla-shortcut', ({ payload }) => schedule(() => {
+      if (typeof payload === 'string') runShortcut(payload);
+      else {
+        setSplitFocus(payload.id);
+        runShortcut(payload.action);
+      }
+    }));
     await syncView();
   });
-  new ResizeObserver(scheduleLayout).observe(stage);
+  const stageObserver = new ResizeObserver(scheduleLayout);
+  for (const pane of [stage, byId('split-left'), byId('split-right')]) stageObserver.observe(pane);
   window.addEventListener('resize', scheduleLayout);
 }

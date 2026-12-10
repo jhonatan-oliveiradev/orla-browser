@@ -196,6 +196,20 @@ pub async fn devtools_action(
             }), None).await
         }
         "hide-highlight" => query(&view, id, "Overlay.hideHighlight", json!({}), None).await,
+        #[cfg(all(debug_assertions, feature = "windows-smoke"))]
+        "smoke-click-popup" => {
+            let root = std::env::var("ORLA_SMOKE_URL").ok()
+                .and_then(|url| tauri::Url::parse(&url).ok())
+                .filter(|url| url.scheme() == "http" && url.host_str() == Some("127.0.0.1"));
+            let expected = root.and_then(|url| url.join("/orla-test-login/popup").ok());
+            if expected.is_none() || view.url().ok() != expected {
+                return Err("Clique de teste restrito à página de QA local.".into());
+            }
+            query(&view, id, "Runtime.evaluate", json!({
+                "expression": "document.getElementById('popup-test-open').click()",
+                "userGesture": true, "timeout": 2000,
+            }), None).await
+        }
         "evaluate" => {
             let expression = expression.filter(|value| !value.trim().is_empty() && value.len() <= 4096)
                 .ok_or("Digite uma expressão de até 4096 bytes.")?;

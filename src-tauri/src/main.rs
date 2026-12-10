@@ -1,6 +1,16 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 #[cfg(windows)]
+mod capture;
+#[cfg(not(windows))]
+mod capture {
+    #[tauri::command]
+    pub fn capture_page(id: u32, mode: String) -> Result<serde_json::Value, String> {
+        let _ = (id, mode);
+        Err("Capturas estão disponíveis no Windows.".into())
+    }
+}
+#[cfg(windows)]
 mod devtools;
 #[cfg(windows)]
 mod download_store;
@@ -12,13 +22,21 @@ mod find;
 mod shortcuts;
 #[cfg(windows)]
 mod site_events;
+#[cfg(windows)]
+mod popups;
 mod search;
+mod pomodoro;
+mod private;
+mod reader;
 
 use serde::Serialize;
 use tauri::{
-    webview::{NewWindowResponse, WebviewBuilder},
+    webview::WebviewBuilder,
     AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, Rect, Url, Webview, WebviewUrl,
 };
+
+#[cfg(not(windows))]
+use tauri::webview::NewWindowResponse;
 
 const SHELL: &str = "orla";
 const TOOLBAR: f64 = 53.0;
@@ -47,7 +65,7 @@ fn website(url: &Url) -> bool {
         && url.host_str().is_some()
         && url.username().is_empty()
         && url.password().is_none()
-        && !matches!(url.host_str(), Some("tauri.localhost" | "ipc.localhost"))
+        && !matches!(url.host_str().map(|host| host.trim_end_matches('.')), Some("tauri.localhost" | "ipc.localhost"))
 }
 
 fn as_message(error: tauri::Error) -> String {
@@ -89,7 +107,7 @@ fn tab_label(id: u32) -> String {
 
 #[tauri::command]
 async fn navigate_tab(
-    caller: Webview, app: AppHandle, id: u32, address: String, viewport: Viewport,
+    caller: Webview, app: AppHandle, id: u32, address: String, viewport: Viewport, profile: Option<String>,
 ) -> CommandResult {
     ui_only(&caller)?;
     let url = Url::parse(&address).map_err(|_| "Endereço inválido.".to_string())?;
@@ -97,6 +115,8 @@ async fn navigate_tab(
         return Err("Use um endereço HTTP ou HTTPS sem credenciais.".into());
     }
 
+    #[cfg(windows)]
+    capture::invalidate(&app, id);
     let label = tab_label(id);
     if let Some(view) = app.get_webview(&label) {
         return view.navigate(url).map_err(as_message);
@@ -107,7 +127,6 @@ async fn navigate_tab(
     let builder = WebviewBuilder::new(label, WebviewUrl::External(Url::parse("about:blank").unwrap()))
         .zoom_hotkeys_enabled(false)
         .on_navigation(website)
-        .on_new_window(|_, _| NewWindowResponse::Deny)
         .on_document_title_changed(|view, title| {
             if let Ok(url) = view.url() {
                 let _ = view.app_handle().emit_to(
@@ -121,56 +140,67 @@ async fn navigate_tab(
                 );
             }
         });
+    #[cfg(not(windows))]
+    let builder = builder.on_new_window(|_, _| NewWindowResponse::Deny);
     #[cfg(windows)]
-    let builder = extensions::site_profile(builder, &app)?;
+    let builder = extensions::site_profile(builder, &app, profile.as_deref())?;
     let view = window.add_child(builder, bounds.position, bounds.size).map_err(as_message)?;
     #[cfg(windows)]
     {
         shortcuts::attach(&view)?;
         site_events::attach(&view)?;
     }
+    view.hide().map_err(as_message)?;
     view.navigate(url).map_err(as_message)
+}
+
+#[derive(serde::Deserialize)]
+struct VisibleTab {
+    id: u32,
+    viewport: Viewport,
 }
 
 #[tauri::command]
 async fn show_tab(
-    caller: Webview, app: AppHandle, id: Option<u32>, focus: Option<bool>, viewport: Option<Viewport>,
+    caller: Webview, app: AppHandle, id: Option<u32>, focus: Option<bool>, panes: Option<Vec<VisibleTab>>,
 ) -> CommandResult {
     ui_only(&caller)?;
-    let active = id.map(tab_label);
+    let window = app.get_window(SHELL).ok_or("Janela indisponível.")?;
+    let panes = panes.unwrap_or_default();
+    let visible = panes.iter().take(2).map(|pane| (tab_label(pane.id), &pane.viewport)).collect::<Vec<_>>();
     for (label, view) in app.webviews() {
-        if label.starts_with("tab-") && Some(&label) != active.as_ref() {
+        if label.starts_with("tab-") && !visible.iter().any(|(shown, _)| shown == &label) {
             view.hide().map_err(as_message)?;
         }
     }
-    if id.is_none() && focus == Some(true) {
-        if let Some(shell) = app.get_webview(SHELL) {
-            shell.set_focus().map_err(as_message)?;
+    for (label, viewport) in &visible {
+        if let Some(view) = app.get_webview(label) {
+            view.set_bounds(viewport.bounds(&window)?).map_err(as_message)?;
+            view.show().map_err(as_message)?;
         }
     }
-    if let Some(view) = active.and_then(|label| app.get_webview(&label)) {
-        if let Some(viewport) = viewport {
-            let window = app.get_window(SHELL).ok_or("Janela indisponível.")?;
-            view.set_bounds(viewport.bounds(&window)?).map_err(as_message)?;
-        }
-        view.show().map_err(as_message)?;
-        if focus == Some(true) {
+    if focus == Some(true) {
+        let label = id.map(tab_label).filter(|id| visible.iter().any(|(label, _)| label == id))
+            .unwrap_or_else(|| SHELL.to_owned());
+        if let Some(view) = app.get_webview(&label) {
             view.set_focus().map_err(as_message)?;
         }
     }
+    #[cfg(windows)]
+    capture::set_visible(&app, id.filter(|&id| {
+        let tab = tab_label(id);
+        visible.iter().any(|(label, _)| label == &tab) && app.get_webview(&tab).is_some()
+    }));
     Ok(())
 }
 
 #[tauri::command]
-async fn resize_tabs(
-    caller: Webview, app: AppHandle, viewport: Viewport,
-) -> CommandResult {
+async fn resize_tabs(caller: Webview, app: AppHandle, panes: Vec<VisibleTab>) -> CommandResult {
     ui_only(&caller)?;
     let window = app.get_window(SHELL).ok_or("Janela indisponível.")?;
-    let bounds = viewport.bounds(&window)?;
-    for (label, view) in app.webviews() {
-        if label.starts_with("tab-") {
-            view.set_bounds(bounds).map_err(as_message)?;
+    for pane in panes.into_iter().take(2) {
+        if let Some(view) = app.get_webview(&tab_label(pane.id)) {
+            view.set_bounds(pane.viewport.bounds(&window)?).map_err(as_message)?;
         }
     }
     Ok(())
@@ -182,11 +212,17 @@ async fn tab_action(caller: Webview, app: AppHandle, id: u32, action: String) ->
     let Some(view) = app.get_webview(&tab_label(id)) else {
         return Ok(());
     };
+    #[cfg(windows)]
+    capture::invalidate(&app, id);
     match action.as_str() {
         "back" => view.eval("history.back()"),
         "forward" => view.eval("history.forward()"),
         "reload" => view.eval("location.reload()"),
-        "close" => view.close(),
+        "close" => {
+            #[cfg(windows)]
+            popups::close_for(&app, tab_label(id))?;
+            view.close()
+        },
         _ => return Err("Ação de aba inválida.".into()),
     }
     .map_err(as_message)
@@ -253,10 +289,17 @@ mod smoke;
 
 fn main() {
     let app = tauri::Builder::default();
+    #[cfg(windows)]
+    let app = app.manage(capture::CaptureState::default());
     #[cfg(all(windows, debug_assertions, feature = "windows-smoke"))]
     let app = app.setup(smoke::setup);
     app.invoke_handler(tauri::generate_handler![
             navigate_tab,
+            capture::capture_page,
+            private::open_private,
+            private::private_page,
+            reader::read_page,
+            reader::page_selection,
             show_tab,
             resize_tabs,
             tab_action,
@@ -269,6 +312,7 @@ fn main() {
             site_events::download_history,
             site_events::tab_preview,
             search::search_web,
+            pomodoro::set_pomodoro_alarm,
         ])
         .run(tauri::generate_context!())
         .expect("Não foi possível iniciar o Orla Browser");

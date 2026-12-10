@@ -1,4 +1,4 @@
-const THEMES = ['lima', 'lavanda', 'areia', 'oceano', 'grafite'];
+export const THEMES = Object.freeze({ lima: 'Lima', lavanda: 'Lavanda', areia: 'Areia', oceano: 'Oceano', grafite: 'Grafite' });
 const PALETTES = {
   lima: { accent: '#d9ff74', surface: '#2c2821', toward: 255 },
   lavanda: { accent: '#c8b7ff', surface: '#2d2939', toward: 255 },
@@ -9,7 +9,7 @@ const PALETTES = {
 
 export function readAppearance(saved) {
   const settings = {
-    theme: THEMES.includes(saved?.theme) ? saved.theme : 'lima',
+    theme: typeof saved?.theme === 'string' && Object.hasOwn(THEMES, saved.theme) ? saved.theme : 'lima',
     motion: saved?.motion !== false,
   };
   if (typeof saved?.accent === 'string' && /^#[a-f\d]{6}$/i.test(saved.accent)) settings.accent = saved.accent.toLowerCase();
@@ -91,4 +91,11 @@ export function initAppearance(settings, onChange) {
     });
   });
   resetAccent.addEventListener('click', () => commit({ ...settings, accent: '' }));
+
+  return {
+    set(next) {
+      settings = readAppearance(next);
+      apply(settings);
+    },
+  };
 }
