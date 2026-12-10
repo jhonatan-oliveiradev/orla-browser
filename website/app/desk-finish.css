@@ -1,0 +1,142 @@
+/* The landing's tactile layer: common state timing, native FAQ disclosure and the final panel. */
+.desk {
+  --desk-state: 220ms cubic-bezier(.2,.7,.25,1);
+  --desk-active: #b8e4e5;
+}
+.desk ::selection { background:#aad6d9; color:#101c20; }
+.desk :is(a:not(.desk-brand),button,summary,input,textarea),
+.desk-steps :is(strong,.desk-index),
+.desk :is(.desk-native-address,.desk-native-filter,.desk-native-search) {
+  transition:color var(--desk-state),background-color var(--desk-state),
+    border-color var(--desk-state),box-shadow var(--desk-state),opacity var(--desk-state);
+}
+.desk :is(button,a,summary,input,textarea):focus-visible {
+  outline:2px solid var(--desk-active);
+  outline-offset:3px;
+}
+.desk-button:is(:hover,:focus-visible) { color:#eafafa; box-shadow:inset 0 0 0 1px #789da33b; }
+.desk-button-fill:is(:hover,:focus-visible) { color:#091113; }
+.desk-button:active { background-color:#34454a; border-color:#9bafb2; }
+.desk-button-fill:active { background-color:#95bec4; border-color:#95bec4; }
+.desk :is(.desk-data a,.desk-faq p a,.desk-credits a):is(:hover,:focus-visible) { color:var(--desk-active); }
+.desk .desk-native-window :is(input,textarea) { caret-color:var(--desk-active); }
+.desk :is(.desk-native-workspace,.desk-native-bookmarks button,.desk-native-session):is(:hover,:focus-visible) {
+  background-color:#29424b; border-color:#5b858e; color:#edf9fa;
+}
+.desk .desk-native-restore:hover { background-color:#20343d; color:#e2fcff; }
+.desk .desk-steps button[aria-current] { background-color:#101a1e; }
+.desk .desk-steps button { padding-inline-start:8px; }
+
+.desk-faq details {
+  padding:0;
+  background-color:transparent;
+  transition:background-color var(--desk-state),border-color var(--desk-state);
+}
+.desk-faq details:is(:hover,[open],:focus-within) {
+  background-color:#0e181c;
+  border-top-color:#4e6d74;
+}
+.desk-faq summary { min-height:62px; padding:12px 16px; cursor:pointer; color:var(--desk-paper); }
+.desk-faq summary:is(:hover,:focus-visible),.desk-faq details[open] summary { color:#cbebed; }
+.desk-faq summary svg { flex:none; transition:transform var(--desk-state),color var(--desk-state); }
+.desk-faq details p { margin:0; padding:0 16px 16px; }
+@supports (interpolate-size: allow-keywords) and selector(details::details-content) {
+  .desk-faq details { interpolate-size:allow-keywords; }
+  .desk-faq details::details-content {
+    block-size:0;
+    opacity:0;
+    overflow:hidden;
+    overflow:clip;
+    transition:block-size 280ms cubic-bezier(.2,.7,.25,1),opacity var(--desk-state),content-visibility 280ms allow-discrete;
+  }
+  .desk-faq details[open]::details-content { block-size:auto; opacity:1; }
+  /* Don't clip the focus ring on a link once the disclosure is fully open. */
+  .desk-faq details:focus-within::details-content { overflow:visible; }
+}
+
+.desk-footer {
+  --footer-rule:#26383f;
+  isolation:isolate;
+  position:relative;
+  background:radial-gradient(ellipse at 13% 110%,#102731 0%,transparent 61%),#090f12;
+}
+.desk-footer::before {
+  content:'';
+  position:absolute;
+  inset:0 0 auto;
+  height:1px;
+  background:linear-gradient(90deg,transparent,#789397 20%,#33464c 70%,transparent);
+}
+.desk-footer-main {
+  display:grid;
+  grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);
+}
+.desk-footer-identity { padding:clamp(35px,6vw,82px) 24px clamp(39px,5.5vw,75px) 0; }
+.desk-footer-identity p {
+  font-size:clamp(47px,6.4vw,91px);
+  font-weight:600;
+  line-height:.95;
+  letter-spacing:-.058em;
+  margin:24px 0 30px;
+}
+.desk-footer-directory {
+  border-left:1px solid var(--footer-rule);
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  align-content:end;
+  gap:clamp(12px,3vw,46px);
+  padding:34px 0 clamp(39px,5.5vw,75px) clamp(16px,4vw,58px);
+}
+.desk-footer .desk-footer-directory nav { display:grid; gap:0; }
+.desk-footer-label,.desk-footer-channel {
+  font:11px/1.4 var(--desk-mono);
+  letter-spacing:.075em;
+  text-transform:uppercase;
+  color:#9db8bc;
+}
+.desk-footer-label { margin:0 0 10px; }
+.desk-footer-directory a {
+  display:flex;
+  min-height:43px;
+  justify-content:space-between;
+  align-items:center;
+  gap:6px;
+  border-top:1px solid var(--footer-rule);
+}
+.desk-footer-directory a svg { flex:none; color:#9db8bc; }
+.desk-footer-directory a:is(:hover,:focus-visible) { border-color:#719399; color:var(--desk-paper); }
+.desk-footer-end {
+  display:grid;
+  grid-template-columns:1fr auto 1fr;
+  align-items:center;
+  gap:12px 24px;
+  min-height:66px;
+  border-top:1px solid var(--footer-rule);
+}
+.desk-footer-top { justify-self:end; display:inline-flex; align-items:center; gap:8px; font-size:13px; color:#b8ced1; }
+.desk-footer-top:is(:hover,:focus-visible) { color:#ecffff; }
+@media(max-width:740px) {
+  .desk-footer-main { grid-template-columns:1fr; }
+  .desk-footer-directory { border-left:0; border-top:1px solid var(--footer-rule); padding:22px 0 28px; gap:22px; }
+  .desk-footer-end { padding-block:14px; grid-template-columns:1fr auto; }
+  .desk-footer-end .desk-credits { grid-column:1 / -1; grid-row:2; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .desk :is(a,button,summary,input,textarea,details,.desk-index,.desk-steps strong,.desk-faq summary svg),
+  .desk-faq details::details-content,
+  .desk :is(.desk-native-address,.desk-native-filter,.desk-native-search) { transition:none; }
+}
+
+/* Inside the reveal wrappers so the drift cannot overwrite the opening transforms. */
+@media(prefers-reduced-motion:no-preference) {
+  .desk-hero-stage [data-orla-line] > span {
+    animation:desk-line-drift 9s ease-in-out -2s infinite both;
+    animation-play-state:paused;
+  }
+  .desk-hero-stage [data-orla-line]:nth-child(2) > span { animation-delay:-3.5s; }
+  .desk-hero-stage[data-motion=running] [data-orla-line] > span { animation-play-state:running; }
+}
+@keyframes desk-line-drift {
+  0%,100% { transform:translateY(0); }
+  50% { transform:translateY(-.028em); }
+}

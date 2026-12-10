@@ -1,6 +1,5 @@
 /* Glass, signal and live browser. Leave the cinematic archive untouched. */
-.desk-glass{height:24px;width:27px;overflow:visible;filter:drop-shadow(0 0 4px #94dbe73b);transition:filter .23s,transform .28s}
-.desk-brand:hover .desk-glass{filter:drop-shadow(0 0 6px #aeeaff8a);transform:translateY(-1px) rotate(-5deg)}
+.desk-glass{height:24px;width:27px;overflow:visible;filter:drop-shadow(0 0 4px #94dbe73b)}
 .desk-hero-stage{overflow:clip}
 .desk-mark-canvas{position:fixed;inset:0;width:100vw;height:100vh;z-index:50;pointer-events:none}
 .desk-mark-canvas[hidden]{display:none}
@@ -108,5 +107,4 @@
   .desk-native-status p{display:none}
   .desk-native-widgets{gap:3px}.desk-native-widgets>div{padding:5px}
 }
-@media(max-width:680px){.desk-takeover-stick{padding:55px var(--desk-pad);gap:24px}.desk-native-window{min-height:358px;aspect-ratio:auto}.desk-credits{width:100%;order:3}}
-@media(prefers-reduced-motion:reduce){.desk-brand:hover .desk-glass{transform:none}.desk-glass{transition:none}}
+@media(max-width:680px){.desk-takeover-stick{padding:55px var(--desk-pad);gap:24px}.desk-native-window{min-height:358px;aspect-ratio:auto}}

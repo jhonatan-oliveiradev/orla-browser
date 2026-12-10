@@ -24,7 +24,8 @@ export function DeskOpening() {
     const mask = document.createElement('canvas');
     mask.width = mask.height = 256;
     const stencil = mask.getContext('2d', { willReadFrequently: true });
-    const texture = { x: 0, y: 0, spread: 1 };
+    const texture = { x: .5, y: .5, force: 0, spread: 1 };
+    const pointer = { x: .5, y: .5, force: 0 };
     const paths = orlaMarkPaths.map(d => new Path2D(d));
     if (stencil) {
       for (const p of paths) stencil.fill(p);
@@ -34,7 +35,8 @@ export function DeskOpening() {
     if (rgba) for (let y=0;y<256;y+=4) for (let x=0;x<256;x+=4) {
       if (rgba[(y*256+x)*4+3]>120) dots.push([x,y,((x*13+y*7)%31)/31, ((x*9-y*17)%41)/41]);
     }
-    let dpr=1, width=1, height=1, vw=innerWidth, vh=innerHeight, look=0;
+    let dpr=1, width=1, height=1, vw=innerWidth, vh=innerHeight;
+    let visible=true, time=0, last=0;
     let intro: gsap.core.Timeline|undefined, frame=0, active=true;
     const pose={gather:0, fly:0};
     let targetRect = target.getBoundingClientRect();
@@ -43,15 +45,23 @@ export function DeskOpening() {
 
     function drawField() {
       const p=image.data;
-      const dx=texture.x, dy=texture.y, spreading=texture.spread<.999;
+      const spreading=texture.spread<.999;
+      const aspect=Math.max(1,paint!.clientWidth)/Math.max(1,paint!.clientHeight);
+      const radius=.26;
       for (let x=0;x<width;x++) {
-        const u=x/width, bend=.33 + .105*Math.sin(u*8.5+dx*.3) + .035*Math.sin(u*19);
-        const energy=.37+.63*Math.exp(-Math.pow((u-.66-dx*.1)/.47,2));
+        const u=x/width, bend=.33+.10*Math.sin(u*8.5-time*.54)+.04*Math.sin(u*19+time*.38);
+        const energy=.37+.63*Math.exp(-((u-.64)**2)/.22);
+        const xOffset=(u-texture.x)*aspect;
+        const xDistance=xOffset*xOffset;
         for (let y=0;y<height;y++) {
-          const v=y/height, drift=v-bend-dy*.09;
-          const wave=.35+.65*Math.cos(drift*44+u*4.6);
+          const v=y/height, yOffset=v-texture.y;
+          const weight=texture.force?clamp(1-(xDistance+yOffset*yOffset)/(radius*radius)):0;
+          // A localized lens, not a translation of the full field.
+          const lens=weight*weight*texture.force;
+          const drift=v-bend+lens*(yOffset*.54+xOffset*.19);
+          const wave=.40+.60*Math.cos(drift*44+u*4.6-time*.87+lens*.73);
           const gate=spreading?clamp((texture.spread*1.08-Math.hypot((u-.5)*1.1,(v-.47)*1.05))*7):1;
-          const level=clamp(Math.exp(-Math.pow(drift/.21,2))*energy*(.78+dx*.06)*wave)*gate;
+          const level=clamp(Math.exp(-((drift/.21)**2))*energy*.82*wave)*gate;
           const i=(y*width+x)*4;
           p[i]=94+Math.round(level*54); p[i+1]=151+Math.round(level*41); p[i+2]=165+Math.round(level*42);
           p[i+3]=level*16>grain[(y&3)*4+(x&3)]+.7 ? Math.round(232*level) : 0;
@@ -83,15 +93,46 @@ export function DeskOpening() {
       image=ctx!.createImageData(width,height);drawField();if(!finished)drawMark();
     }
     const observer=new ResizeObserver(resize); observer.observe(paint);
+    function tick(now:number) {
+      frame=0;
+      if(!active||!finished||!visible||document.hidden||media.matches)return;
+      const dt=last?now-last:34;
+      if(dt>=32){
+        last=now;
+        const elapsed=Math.min(dt,68);
+        time+=elapsed/1000;
+        const ease=1-Math.exp(-elapsed/95);
+        texture.x=mix(texture.x,pointer.x,ease);
+        texture.y=mix(texture.y,pointer.y,ease);
+        texture.force=mix(texture.force,pointer.force,ease);
+        if(texture.force<.001&&!pointer.force)texture.force=0;
+        drawField();
+      }
+      frame=requestAnimationFrame(tick);
+    }
+    function syncMotion(){
+      if(active&&finished&&visible&&!document.hidden&&!media.matches) stage?.setAttribute('data-motion','running');
+      else stage?.removeAttribute('data-motion');
+      if(frame)cancelAnimationFrame(frame);
+      frame=0;last=0;
+      if(active&&finished&&visible&&!document.hidden&&!media.matches)frame=requestAnimationFrame(tick);
+    }
+    const stage=paint.closest('.desk-hero-stage');
+    const intersection=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;syncMotion();});
+    intersection.observe(paint);
     function follow(e:PointerEvent) {
       if(!active||!finished||media.matches||e.pointerType==='touch')return;
       const b=paint!.getBoundingClientRect();
-      texture.x=clamp((e.clientX-b.left)/b.width)*2-1;
-      texture.y=clamp((e.clientY-b.top)/b.height)*2-1;
-      const now=performance.now();
-      if(!frame&&now-look>38) frame=requestAnimationFrame(()=>{frame=0;look=performance.now();drawField();});
+      pointer.x=clamp((e.clientX-b.left)/b.width);
+      pointer.y=clamp((e.clientY-b.top)/b.height);
+      if(!pointer.force&&texture.force<.01){texture.x=pointer.x;texture.y=pointer.y;}
+      pointer.force=1;
     }
-    function leave(){texture.x=0;texture.y=0; if(active)drawField();}
+    function leave(){pointer.force=0;}
+    function onMotionChange(){
+      if(media.matches){finish();pointer.force=0;texture.force=0;time=0;drawField();}
+      syncMotion();
+    }
     function finish() {
       if(finished)return;
       finished=true;intro?.kill();
@@ -101,46 +142,54 @@ export function DeskOpening() {
       texture.spread=1;drawField();
       logo!.hidden=true;
       logo!.width=0;logo!.height=0;
+      syncMotion();
       // A skip reveals everything even after an interrupted animation.
-      gsap.set(root!.querySelectorAll('[data-orla-reveal], [data-orla-logo]'),{clearProps:'opacity,visibility,transform,filter'});
+      gsap.set(root!.querySelectorAll('[data-orla-reveal], [data-orla-logo]'),{clearProps:'opacity,visibility,transform,filter,clipPath'});
     }
     function onKey(e:KeyboardEvent) { if(e.key==='Escape'||e.key==='Tab')finish(); }
     document.addEventListener('keydown',onKey);
     document.addEventListener('pointerdown',finish,{once:true});
-    media.addEventListener('change',finish);
-    let seen=false;
-    try{seen=sessionStorage.getItem('orla-mark-opening')==='1';}catch{}
-    const motionNodes=root.querySelectorAll('[data-orla-reveal]');
-    paint.addEventListener('pointermove',follow);
-    root.querySelector('.desk-hero-stage')?.addEventListener('pointermove',follow as EventListener);
-    root.querySelector('.desk-hero-stage')?.addEventListener('pointerleave',leave);
+    media.addEventListener('change',onMotionChange);
+    document.addEventListener('visibilitychange',syncMotion);
+    const navigation=performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming|undefined;
+    const reload=navigation?.type==='reload';
+    const motionNodes=root.querySelectorAll('[data-orla-reveal]:not([data-orla-line])');
+    const titleLines=root.querySelectorAll('[data-orla-line]');
+    stage?.addEventListener('pointermove',follow as EventListener);
+    stage?.addEventListener('pointerleave',leave);
     resize();
-    if(media.matches||location.hash||scrollY>6||seen||!dots.length){
+    if(media.matches||(!reload&&(location.hash||scrollY>6))||!dots.length){
       finish();
     } else {
-      try{sessionStorage.setItem('orla-mark-opening','1');}catch{}
+      // A reload starts the motion sequence from the top. In-page links remain ordinary anchors.
+      if(reload&&scrollY>0)window.scrollTo({top:0,behavior:'instant'});
       root.dataset.opening='true';
       paint.dataset.phase='forming';
       logo.hidden=false;
       const mark=root.querySelector('[data-orla-logo]');
       texture.spread=0;
       gsap.set(motionNodes,{opacity:0,y:16,filter:'blur(6px)'});
+      gsap.set(titleLines,{opacity:0,yPercent:24,clipPath:'inset(0 -0.11em 100% -0.11em)'});
       gsap.set(mark,{opacity:0}); gsap.set(paint,{opacity:0});
       intro=gsap.timeline({onComplete:finish});
       intro.to(pose,{gather:1,duration:1.06,ease:'power3.out',onUpdate:drawMark},0);
       intro.to(texture,{spread:1,duration:.86,ease:'power2.inOut',onStart:()=>{paint.dataset.phase='field';paint.style.opacity='1';},onUpdate:drawField},.82);
       intro.to(pose,{fly:1,duration:.79,ease:'power3.inOut',onUpdate:drawMark},1.38);
       intro.to(mark,{opacity:1,duration:.22},2.03);
-      intro.to(motionNodes,{opacity:1,y:0,filter:'blur(0px)',stagger:.13,duration:.47,ease:'power2.out'},2.13);
+      const firstBeat=[...motionNodes].slice(0,3), lastBeat=[...motionNodes].slice(3);
+      intro.to(firstBeat,{opacity:1,y:0,filter:'blur(0px)',stagger:.08,duration:.39,ease:'power2.out'},2.04);
+      intro.to(titleLines,{opacity:1,yPercent:0,clipPath:'inset(-0.14em -0.11em -0.21em -0.11em)',stagger:.19,duration:.65,ease:'power3.out'},2.21);
+      intro.to(lastBeat,{opacity:1,y:0,filter:'blur(0px)',stagger:.13,duration:.47,ease:'power2.out'},2.65);
     }
     return ()=>{
       active=false;
-      finish();observer.disconnect(); cancelAnimationFrame(frame);
+      finish();observer.disconnect();intersection.disconnect();cancelAnimationFrame(frame);
+      stage?.removeAttribute('data-motion');
       document.removeEventListener('keydown',onKey);document.removeEventListener('pointerdown',finish);
-      media.removeEventListener('change',finish);
-      paint.removeEventListener('pointermove',follow);
-      root.querySelector('.desk-hero-stage')?.removeEventListener('pointermove',follow as EventListener);
-      root.querySelector('.desk-hero-stage')?.removeEventListener('pointerleave',leave);
+      media.removeEventListener('change',onMotionChange);
+      document.removeEventListener('visibilitychange',syncMotion);
+      stage?.removeEventListener('pointermove',follow as EventListener);
+      stage?.removeEventListener('pointerleave',leave);
     };
   },[]);
 
