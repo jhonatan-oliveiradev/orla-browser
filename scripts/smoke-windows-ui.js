@@ -480,8 +480,8 @@
           [...get('#devtools-tree').querySelectorAll('[data-inspect-node]')]
             .some((node) => node.textContent === '<body>')
         ));
-        await until('O documento de teste não contém os dois parágrafos esperados.', async () => (
-          await evaluatePage('document.readyState === "complete" && document.querySelectorAll("main p").length === 2')
+        await until('O documento de teste não contém os dois marcadores esperados.', async () => (
+          await evaluatePage('document.readyState === "complete" && document.querySelectorAll("main p[data-smoke-marker]").length === 2')
         ).text === 'true');
       } catch (error) {
         throw new Error([findFailure, error.message + ' ' + browserState()].filter(Boolean).join(' | '));
@@ -531,7 +531,7 @@
       ).text === 'loaded');
       await evaluatePage(`(() => {
         const range = document.createRange();
-        range.selectNodeContents(document.querySelector('main p'));
+        range.selectNodeContents(document.querySelector('main p[data-smoke-marker]'));
         const selection = window.getSelection();
         selection.removeAllRanges();
         selection.addRange(range);
@@ -581,6 +581,14 @@
       await window.__TAURI__.core.invoke('open_private');
       window.orlaSmokePrivate = true;
       await until('O teste da janela privada não respondeu.', () => window.orlaSmokePrivatePassed);
+      click('#devtools-toggle');
+      await until('Os cookies da janela privada e do perfil padrão não ficaram separados.', async () => (
+        await evaluatePage('document.cookie.includes("orla_profile=regular") && !document.cookie.includes("orla_private_smoke=")')
+      ).text === 'true');
+      click('#devtools-close');
+      const persisted = Object.keys(localStorage).filter(key => key.startsWith('orla.'))
+        .some(key => localStorage.getItem(key)?.includes('/private-check'));
+      if (persisted) throw new Error('O endereço privado foi persistido pelo Orla.');
       click('#new-tab');
       // Finish the independent login/pop-up round trip before constructing
       // the split and selecting the pane expected at restart.

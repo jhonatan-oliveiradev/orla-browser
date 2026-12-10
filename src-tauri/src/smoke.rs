@@ -44,7 +44,7 @@ pub fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
             if let Ok(reply) = receive.recv_timeout(Duration::from_secs(2)) {
                 if let Ok(data) = serde_json::from_str::<Value>(&reply) {
                     if data["privateRequested"].as_bool() == Some(true) && !private_checked {
-                        let result = check_private(&app, &url);
+                        let result = check_private(&app, &format!("{}private-check", url));
                         if let Err(error) = result {
                             let _ = std::fs::write(&result_path, error);
                             return;
@@ -102,7 +102,17 @@ fn check_private(app: &AppHandle, url: &str) -> Result<(), String> {
                     if value.as_str() != Some("") {
                         return Err("O perfil privado recebeu cookies da sessão principal.".into());
                     }
-                    if let Some(window) = app.get_webview_window("orla-private") { let _ = window.close(); }
+                    let stored = evaluate(&page, r#"
+                        (() => {
+                            document.cookie = 'orla_private_smoke=private; path=/';
+                            return document.cookie.includes('orla_private_smoke=private');
+                        })()
+                    "#);
+                    if stored != Some(Value::Bool(true)) {
+                        return Err("A janela privada não conseguiu isolar um cookie de teste.".into());
+                    }
+                    let window = app.get_webview_window("orla-private").ok_or("A janela privada desapareceu antes da verificação.")?;
+                    window.close().map_err(|error| error.to_string())?;
                     return Ok(());
                 }
             }

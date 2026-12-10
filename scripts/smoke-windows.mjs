@@ -35,7 +35,7 @@ const fixture = createServer((request, response) => {
   }
   response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
   const title = request.url === '/second' ? 'Segundo painel Orla' : 'Teste local Orla';
-  response.end('<!doctype html><title>' + title + '</title><link rel="icon" href="/fixture-icon.png"><style>html,body{background:#3b6c9a}main{min-height:1740px}</style><main><h1>Artigo Orla</h1><p>marcador</p><p>marcador</p><p>' + 'Uma frase para validar a leitura simplificada. '.repeat(5) + '</p><a id="download" href="/fixture.txt" download>Baixar</a></main>');
+  response.end('<!doctype html><title>' + title + '</title><link rel="icon" href="/fixture-icon.png"><style>html,body{background:#3b6c9a}main{min-height:1740px}</style><main><h1>Artigo Orla</h1><p data-smoke-marker>marcador</p><p data-smoke-marker>marcador</p><p>' + 'Uma frase para validar a leitura simplificada. '.repeat(5) + '</p><a id="download" href="/fixture.txt" download>Baixar</a></main>');
 });
 fixture.listen(0, '127.0.0.1');
 await once(fixture, 'listening');

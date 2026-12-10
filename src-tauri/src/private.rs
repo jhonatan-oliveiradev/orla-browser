@@ -65,7 +65,12 @@ pub async fn private_page(
         }.map_err(as_message);
     }
     let url = address.and_then(|value| Url::parse(&value).ok()).filter(website).ok_or("Endereço inválido.")?;
-    if let Some(view) = existing { return view.navigate(url).map_err(as_message); }
+    if let Some(view) = existing {
+        // Reusing a view must not bypass a first InPrivate verification still in flight.
+        #[cfg(windows)]
+        verify_private(&view).await?;
+        return view.navigate(url).map_err(as_message);
+    }
     let data = app.path().app_local_data_dir().map_err(as_message)?.join("Private");
     let builder = WebviewBuilder::new(PAGE, WebviewUrl::External("about:blank".parse().unwrap()))
         .incognito(true).data_directory(data)
