@@ -77,8 +77,12 @@ try {
   Confirm-Page $normal $active
   Write-Output 'Installed executable: synthetic sign-in and second step passed.'
 
-  Click-Button $normal 'Principal'
-  Click-Button $normal 'Nova janela privada'
+  # Enter the trusted browser chrome before using its documented private-window shortcut.
+  # Focus remains in the child WebView2 after sign-in, and the workspace button is not reliably exposed there.
+  $addressControl = Wait-For $address { Find-Control $normal $address }
+  Focus-Window $normal
+  $addressControl.SetFocus()
+  [System.Windows.Forms.SendKeys]::SendWait('^+n')
   $private = Wait-For 'private Orla window' { Find-Window '*Janela privada*' }
   Enter-Text $private $address ($login + '/session')
   Confirm-Page $private $signedOut
