@@ -11,7 +11,8 @@ const PAGE: &str = "private-page";
 #[tauri::command]
 pub async fn open_private(caller: Webview, app: AppHandle) -> CommandResult {
     ui_only(&caller)?;
-    if let Some(window) = app.get_webview_window(PRIVATE) {
+    // The private page is a second webview in this native window.
+    if let Some(window) = app.get_window(PRIVATE) {
         return window.set_focus().map_err(as_message);
     }
     let directory = app.path().app_local_data_dir().map_err(as_message)?.join("Private");

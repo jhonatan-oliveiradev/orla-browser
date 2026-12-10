@@ -25,12 +25,12 @@ pub fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
           }}
           return {{ result: window.orlaSmokeResult || '', url: location.href,
                     status: document.querySelector('#status')?.textContent, started: Boolean(window.orlaSmoke),
-                    privateRequested: Boolean(window.orlaSmokePrivate) }};
+                    privateRequested: window.orlaSmokePrivate || 0 }};
         }})()
     "#, include_str!("../../scripts/smoke-windows-ui.js"));
     std::thread::spawn(move || {
         let started = Instant::now();
-        let mut private_checked = false;
+        let mut private_checked = 0;
         let mut status = "A interface não respondeu.".to_owned();
         while started.elapsed() < Duration::from_secs(95) {
             let (send, receive) = mpsc::channel();
@@ -43,14 +43,20 @@ pub fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
             }
             if let Ok(reply) = receive.recv_timeout(Duration::from_secs(2)) {
                 if let Ok(data) = serde_json::from_str::<Value>(&reply) {
-                    if data["privateRequested"].as_bool() == Some(true) && !private_checked {
-                        let result = check_private(&app, &format!("{}private-check", url));
+                    if let Some(stage) = data["privateRequested"].as_u64().filter(|stage| *stage == private_checked + 1) {
+                        let private_url = format!("{}private-check", url);
+                        let result = match stage {
+                            1 => check_private(&app, &private_url, true),
+                            2 => check_private_reuse(&app, &private_url).and_then(|_| close_private(&app)),
+                            3 => check_private(&app, &private_url, false).and_then(|_| close_private(&app)),
+                            _ => Err("Etapa desconhecida do teste privado.".into()),
+                        };
                         if let Err(error) = result {
                             let _ = std::fs::write(&result_path, error);
                             return;
                         }
-                        private_checked = true;
-                        let _ = webview.eval("window.orlaSmokePrivatePassed = true");
+                        private_checked = stage;
+                        let _ = webview.eval(format!("window.orlaSmokePrivatePassed = {stage}"));
                     }
                     if let Some(message) = data["result"].as_str().filter(|message| !message.is_empty()) {
                         let _ = std::fs::write(&result_path, message);
@@ -78,7 +84,7 @@ fn evaluate(view: &Webview, script: impl Into<String>) -> Option<Value> {
     serde_json::from_str(&receive.recv_timeout(Duration::from_secs(2)).ok()?).ok()
 }
 
-fn check_private(app: &AppHandle, url: &str) -> Result<(), String> {
+fn check_private(app: &AppHandle, url: &str, seed_cookie: bool) -> Result<(), String> {
     let address = serde_json::to_string(url).map_err(|error| error.to_string())?;
     let launch = format!(r#"
         (() => {{
@@ -100,7 +106,14 @@ fn check_private(app: &AppHandle, url: &str) -> Result<(), String> {
             if page.url().ok().is_some_and(|current| current.as_str() == url) {
                 if let Some(value) = evaluate(&page, "document.cookie") {
                     if value.as_str() != Some("") {
-                        return Err("O perfil privado recebeu cookies da sessão principal.".into());
+                        return Err(if seed_cookie {
+                            "O perfil privado recebeu cookies da sessão principal."
+                        } else {
+                            "A nova sessão privada recebeu cookies de uma sessão anterior."
+                        }.into());
+                    }
+                    if !seed_cookie {
+                        return Ok(());
                     }
                     let stored = evaluate(&page, r#"
                         (() => {
@@ -111,8 +124,6 @@ fn check_private(app: &AppHandle, url: &str) -> Result<(), String> {
                     if stored != Some(Value::Bool(true)) {
                         return Err("A janela privada não conseguiu isolar um cookie de teste.".into());
                     }
-                    let window = app.get_webview_window("orla-private").ok_or("A janela privada desapareceu antes da verificação.")?;
-                    window.close().map_err(|error| error.to_string())?;
                     return Ok(());
                 }
             }
@@ -120,4 +131,27 @@ fn check_private(app: &AppHandle, url: &str) -> Result<(), String> {
         std::thread::sleep(Duration::from_millis(150));
     }
     Err("A janela privada não navegou com o perfil InPrivate ativo.".into())
+}
+
+fn check_private_reuse(app: &AppHandle, url: &str) -> Result<(), String> {
+    let page = app.get_webview("private-page").ok_or("A janela privada perdeu sua página ao ser reutilizada.")?;
+    if !page.url().ok().is_some_and(|current| current.as_str() == url)
+        || evaluate(&page, "document.cookie.includes('orla_private_smoke=private')") != Some(Value::Bool(true))
+    {
+        return Err("A janela privada aberta não preservou sua sessão ao ser reutilizada.".into());
+    }
+    Ok(())
+}
+
+fn close_private(app: &AppHandle) -> Result<(), String> {
+    let window = app.get_window("orla-private").ok_or("A janela privada desapareceu antes de fechar.")?;
+    window.close().map_err(|error| error.to_string())?;
+    let limit = Instant::now() + Duration::from_secs(5);
+    while Instant::now() < limit {
+        if app.get_window("orla-private").is_none() && app.get_webview("private-page").is_none() {
+            return Ok(());
+        }
+        std::thread::sleep(Duration::from_millis(100));
+    }
+    Err("A janela privada não encerrou sua sessão ao fechar.".into())
 }

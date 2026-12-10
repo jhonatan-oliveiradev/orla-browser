@@ -13,8 +13,8 @@
     document.dispatchEvent(new KeyboardEvent('keydown', { key, ctrlKey, bubbles: true }));
   };
 
-  async function until(message, check) {
-    const end = Date.now() + 10000;
+  async function until(message, check, timeout = 10000) {
+    const end = Date.now() + timeout;
     let lastError;
     while (Date.now() < end) {
       try {
@@ -578,9 +578,15 @@
       get('#quick-tabs-results button').click();
       await until('O espaço Principal não voltou.', () => contains('#workspace-name', 'Principal'));
 
-      await window.__TAURI__.core.invoke('open_private');
-      window.orlaSmokePrivate = true;
-      await until('O teste da janela privada não respondeu.', () => window.orlaSmokePrivatePassed);
+      for (const [stage, message] of [
+        [1, 'A sessão privada não navegou.'],
+        [2, 'A janela privada aberta não foi reutilizada e fechada.'],
+        [3, 'Uma nova sessão privada não abriu.'],
+      ]) {
+        await window.__TAURI__.core.invoke('open_private');
+        window.orlaSmokePrivate = stage;
+        await until(message, () => window.orlaSmokePrivatePassed === stage, 20000);
+      }
       click('#devtools-toggle');
       await until('Os cookies da janela privada e do perfil padrão não ficaram separados.', async () => (
         await evaluatePage('document.cookie.includes("orla_profile=regular") && !document.cookie.includes("orla_private_smoke=")')
