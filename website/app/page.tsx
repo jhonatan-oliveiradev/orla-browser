@@ -1,6 +1,6 @@
 import '@fontsource/ibm-plex-sans/latin-400.css';
 import '@fontsource/ibm-plex-sans/latin-600.css';
-import { ArrowDown, ArrowRight, ArrowUpRight, Columns2, PanelsTopLeft, Pipette, Plus } from 'lucide-react';
+import { ArrowDown, ArrowRight, ArrowUp, ArrowUpRight, Columns2, PanelsTopLeft, Pipette, Plus } from 'lucide-react';
 import { DeskMobileMenu, DeskTour } from '../components/desk-motion';
 import { DeskOpening } from '../components/desk-opening';
 import { DeskAssemble, DeskNativeStage } from '../components/desk-native';
@@ -9,6 +9,7 @@ import { WorkspaceDemo } from '../components/workspace-demo';
 import './journey.css';
 import './desk.css';
 import './desk-assembly.css';
+import './desk-finish.css';
 
 const repo = 'https://github.com/jhonatan-oliveiradev/orla-browser';
 const workflow = repo + '/actions/workflows/windows-installer.yml';
@@ -36,7 +37,7 @@ export default function Home() {
           <DeskOpening />
           <div className="desk-width desk-hero-inner">
             <div className="desk-release" data-orla-reveal><span>Early preview</span><span>Windows x64</span></div>
-            <h1 id="desk-title"><span data-orla-reveal>A browser with room</span> <span data-orla-reveal>for each project.</span></h1>
+            <h1 id="desk-title"><span data-orla-reveal data-orla-line><span>A browser with room</span></span> <span data-orla-reveal data-orla-line><span>for each project.</span></span></h1>
             <div className="desk-hero-bottom">
               <p data-orla-reveal>Group tabs by project, compare two pages in the same window, and capture what’s on screen without an extension.</p>
               <div className="desk-hero-actions" data-orla-reveal><a className="desk-button desk-button-fill" href="#download">Get Orla <ArrowDown size={16} /></a><a className="desk-button" href="#demo">Try the demo <ArrowRight size={16} /></a></div>
@@ -50,8 +51,8 @@ export default function Home() {
       <DeskNativeStage />
       <section className="desk-section desk-guides" id="film" aria-labelledby="desk-film-title">
         <div className="desk-width">
-          <div className="desk-section-head" data-desk-assemble><div data-desk-piece><p>02 / PRODUCT FILM</p><h2 id="desk-film-title">One window. Three ways to work.</h2></div><p data-desk-piece>A short look at workspaces, split view, and the new-tab dashboard.</p></div>
-          <figure className="desk-film"><video aria-label="Orla product film" controls playsInline preload="none" poster="/orla-assembly/orla-reel-poster.webp" width="1280" height="720" ><source src="/orla-assembly/orla-reel.webm" type="video/webm"/><source src="/orla-assembly/orla-reel.mp4" type="video/mp4"/></video><figcaption>Orla preview · Product illustration · No audio</figcaption></figure>
+          <div className="desk-section-head" data-desk-assemble><div data-desk-piece><p>02 / PRODUCT FILM</p><h2 id="desk-film-title">Make room.</h2></div><p data-desk-piece>A motion study in workspaces, split view, and the new-tab dashboard.</p></div>
+          <figure className="desk-film"><video aria-label="Orla product film" controls playsInline preload="none" poster="/orla-assembly/orla-reel-poster.webp" width="1280" height="720" ><source src="/orla-assembly/orla-reel.webm" type="video/webm"/><source src="/orla-assembly/orla-reel.mp4" type="video/mp4"/></video><figcaption>Make Room · 15 seconds · No audio</figcaption></figure>
         </div>
       </section>
       <section className="desk-section desk-guides" id="features" aria-labelledby="desk-features">
@@ -90,11 +91,36 @@ export default function Home() {
         </div>
       </section>
     </main>
-    <footer className="desk-footer"><div className="desk-width">
-      <a className="desk-brand" href="#top"><OrlaGlass id="desk-footer-sigil" className="desk-glass" /><b>Orla Browser</b></a>
-      <p className="desk-credits">powered by: <a href="https://github.com/jhonatan-oliveiradev">@p3ves</a> and <a href="https://enex.studio">@nx-studio</a></p>
-      <nav aria-label="Footer navigation"><a href={repo}>GitHub <ArrowUpRight size={13} /></a><a href="#top">Back to top ↑</a></nav>
-    </div></footer>
+    <footer className="desk-footer">
+      <div className="desk-width">
+        <div className="desk-footer-main">
+          <div className="desk-footer-identity">
+            <a className="desk-brand" href="#top"><OrlaGlass id="desk-footer-sigil" className="desk-glass" /><b>Orla Browser</b></a>
+            <p>Pick up where<br />you left off.</p>
+            <a className="desk-button desk-button-fill" href="#download">Get Orla <ArrowUpRight size={16} /></a>
+          </div>
+          <div className="desk-footer-directory">
+            <nav aria-label="Explore Orla">
+              <p className="desk-footer-label">Explore</p>
+              <a href="#walkthrough">Inside Orla <ArrowUpRight size={14} /></a>
+              <a href="#film">Product film <ArrowUpRight size={14} /></a>
+              <a href="#demo">Live demo <ArrowUpRight size={14} /></a>
+            </nav>
+            <nav aria-label="Orla resources">
+              <p className="desk-footer-label">Resources</p>
+              <a href="#questions">Questions <ArrowUpRight size={14} /></a>
+              <a href={repo}>GitHub <ArrowUpRight size={14} /></a>
+              <a href={repo + '/issues'}>Report an issue <ArrowUpRight size={14} /></a>
+            </nav>
+          </div>
+        </div>
+        <div className="desk-footer-end">
+          <span className="desk-footer-channel">Windows x64 / Early preview</span>
+          <p className="desk-credits">powered by: <a href="https://github.com/jhonatan-oliveiradev">@p3ves</a> and <a href="https://enex.studio">@nx-studio</a></p>
+          <a className="desk-footer-top" href="#top">Back to top <ArrowUp size={15} /></a>
+        </div>
+      </div>
+    </footer>
     <DeskAssemble />
   </div>;
 }
