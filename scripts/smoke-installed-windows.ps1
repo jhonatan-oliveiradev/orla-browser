@@ -77,13 +77,19 @@ try {
   Confirm-Page $normal $active
   Write-Output 'Installed executable: synthetic sign-in and second step passed.'
 
-  # Enter the trusted browser chrome before using its documented private-window shortcut.
-  # Focus remains in the child WebView2 after sign-in, and the workspace button is not reliably exposed there.
-  $addressControl = Wait-For $address { Find-Control $normal $address }
+  # Invoke a real, accessible control that belongs to the app toolbar.
+  # This avoids depending on the runner delivering a keyboard accelerator across WebViews.
+  $privateButton = 'Abrir janela privada'
   Focus-Window $normal
-  $addressControl.SetFocus()
-  [System.Windows.Forms.SendKeys]::SendWait('^+n')
-  $private = Wait-For 'private Orla window' { Find-Window '*Janela privada*' }
+  Click-Button $normal $privateButton
+  Write-Output 'Installed executable: invoked the private-window toolbar button.'
+  try {
+    $private = Wait-For 'private Orla window after toolbar invocation' { Find-Window '*Janela privada*' }
+  } catch {
+    $app.Refresh()
+    if ($app.HasExited) { throw "Orla exited after invoking the private window (code $($app.ExitCode))." }
+    throw "The private-window toolbar button was invoked, but UI Automation did not see the native window: $($_.Exception.Message)"
+  }
   Enter-Text $private $address ($login + '/session')
   Confirm-Page $private $signedOut
   Focus-Window $private

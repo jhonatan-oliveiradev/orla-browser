@@ -11,6 +11,7 @@ const paths = {
   maximize: 'M5 5h14v14H5V5Z',
   restore: 'M8 4h12v12 M4 8h12v12H4V8Z',
   capture: 'M8 4H5a1 1 0 0 0-1 1v3 M16 4h3a1 1 0 0 1 1 1v3 M20 16v3a1 1 0 0 1-1 1h-3 M8 20H5a1 1 0 0 1-1-1v-3 M9 9h6v6H9z',
+  private: 'M12 3l8 4v5c0 4.5-3.2 7.4-8 9-4.8-1.6-8-4.5-8-9V7l8-4Z M9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0Z',
   devtools: 'M8 6l-5 6 5 6 M16 6l5 6-5 6 M14 4l-4 16',
   more: 'M5 12h.01 M12 12h.01 M19 12h.01',
   extensions: 'M4 8h4V5a2 2 0 0 1 4 0v3h5v4h2a2 2 0 0 1 0 4h-2v4H4v-4h2a2 2 0 0 0 0-4H4z',

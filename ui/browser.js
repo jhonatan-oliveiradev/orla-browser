@@ -1480,6 +1480,7 @@ byId('quick-tabs-toggle').addEventListener('click', openQuickTabs);
 function openPrivate() {
   return invoke('open_private');
 }
+byId('private-window-toolbar').addEventListener('click', () => schedule(openPrivate));
 byId('private-window').addEventListener('click', () => schedule(async () => {
   await openPrivate();
   workspaceControls.close();
