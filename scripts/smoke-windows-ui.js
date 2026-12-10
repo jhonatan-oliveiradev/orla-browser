@@ -529,6 +529,9 @@
       await until('A extensão não foi executada na página.', async () => (
         await evaluatePage('document.documentElement.dataset.orlaSmoke')
       ).text === 'loaded');
+      await until('O service worker MV3 não respondeu ao script da página.', async () => (
+        await evaluatePage('document.documentElement.dataset.orlaSmokeWorker')
+      ).text === 'worker-ready');
       await evaluatePage(`(() => {
         const range = document.createRange();
         range.selectNodeContents(document.querySelector('main p[data-smoke-marker]'));
@@ -570,6 +573,12 @@
       get('#address-form').requestSubmit();
       await until('O perfil separado não navegou.', () => contains('#tab-list', 'Teste local Orla'));
       click('#devtools-toggle');
+      await until('O perfil separado não concluiu a navegação.', async () => (
+        await evaluatePage('document.readyState === "complete"')
+      ).text === 'true');
+      if ((await evaluatePage('Boolean(document.documentElement.dataset.orlaSmoke)')).text !== 'false') {
+        throw new Error('A extensão do perfil principal foi executada no perfil separado.');
+      }
       await until('O cookie vazou entre perfis.', async () => (await evaluatePage('document.cookie')).text === '');
       click('#devtools-close');
       click('#quick-tabs-toggle');

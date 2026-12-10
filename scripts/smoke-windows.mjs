@@ -45,9 +45,24 @@ const extension = join(scratch, 'extension');
 await mkdir(extension);
 await writeFile(join(extension, 'manifest.json'), JSON.stringify({
   manifest_version: 3, name: 'Orla smoke fixture', version: '1.0.0',
-  content_scripts: [{ matches: ['http://127.0.0.1/*'], js: ['fixture.js'] }],
+  background: { service_worker: 'worker.js' },
+  content_scripts: [{ matches: ['http://127.0.0.1/*'], js: ['fixture.js'], run_at: 'document_end' }],
 }));
-await writeFile(join(extension, 'fixture.js'), "document.documentElement.dataset.orlaSmoke = 'loaded';");
+await writeFile(join(extension, 'fixture.js'), `
+  document.documentElement.dataset.orlaSmoke = 'loaded';
+  chrome.runtime.sendMessage({ kind: 'orla-mv3-smoke' }, (reply) => {
+    if (!chrome.runtime.lastError && reply === 'worker-ready') {
+      document.documentElement.dataset.orlaSmokeWorker = reply;
+    }
+  });
+`);
+await writeFile(join(extension, 'worker.js'), `
+  chrome.runtime.onMessage.addListener((message, sender, respond) => {
+    if (message?.kind !== 'orla-mv3-smoke' || !sender.url) return;
+    const url = new URL(sender.url);
+    if (url.protocol === 'http:' && url.hostname === '127.0.0.1') respond('worker-ready');
+  });
+`);
 
 async function run(phase) {
   const result = join(scratch, phase + '.txt');
@@ -91,7 +106,7 @@ async function run(phase) {
 try {
   await run('exercise');
   await run('verify');
-  console.log('Passou: instalador, Sinal de Volta, favoritos, tela dividida, busca, DevTools, capturas, leitura, perfis, janela privada, pop-ups e sessão local.');
+  console.log('Passou: instalador, Sinal de Volta, favoritos, tela dividida, busca, DevTools, capturas, leitura, perfis, extensão MV3 com service worker, janela privada, pop-ups e sessão local.');
 } finally {
   fixture.close();
   await rm(scratch, { recursive: true, force: true });

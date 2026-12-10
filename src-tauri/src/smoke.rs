@@ -104,8 +104,17 @@ fn check_private(app: &AppHandle, url: &str, seed_cookie: bool) -> Result<(), St
             }
         } else if let Some(page) = app.get_webview("private-page") {
             if page.url().ok().is_some_and(|current| current.as_str() == url) {
-                if let Some(value) = evaluate(&page, "document.cookie") {
-                    if value.as_str() != Some("") {
+                let evidence = evaluate(&page, r#"
+                    document.readyState === 'complete' ? {
+                        cookies: document.cookie,
+                        extensionScript: Boolean(document.documentElement.dataset.orlaSmoke),
+                    } : null
+                "#);
+                if let Some(value) = evidence.filter(Value::is_object) {
+                    if value["extensionScript"].as_bool() != Some(false) {
+                        return Err("A extensão do perfil principal foi executada na janela privada.".into());
+                    }
+                    if value["cookies"].as_str() != Some("") {
                         return Err(if seed_cookie {
                             "O perfil privado recebeu cookies da sessão principal."
                         } else {
