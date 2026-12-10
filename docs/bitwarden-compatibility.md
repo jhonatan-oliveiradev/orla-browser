@@ -10,7 +10,7 @@ Status: **unverified**. Passing the Windows fixture does not validate a real Bit
 
 ## Automated prerequisite
 
-The Windows smoke install uses a synthetic MV3 content script and service worker on a loopback fixture. It confirms content-to-worker messaging in the ordinary profile and verifies no extension injection in the separated or private profile. It never downloads Bitwarden, opens a remote site or uses a credential vault. Run on disposable CI only; the workflow manages its own test profile.
+The Windows smoke install uses a synthetic MV3 content script and service worker on a loopback fixture. It confirms content-to-worker messaging in the ordinary profile and verifies no extension injection in the separated or private profile. It never downloads Bitwarden, opens a remote site or uses a credential vault. The native smoke uses a fresh hosted Windows runner, separate from the runner that installs the normal executable. It runs before the installed UI test, so an installed login regression cannot prevent a result for the extension/profile prerequisite. Neither runner reuses a user profile, and checksum and artifact upload require both jobs' checks to pass.
 
 ## Next validation on a clean Windows VM
 
