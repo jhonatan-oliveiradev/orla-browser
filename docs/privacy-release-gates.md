@@ -13,3 +13,24 @@ These criteria support a release decision; they are not a security certification
 Private windows do not hide browsing from visited sites, network operators or
 a compromised device. Files saved by the user can remain after the window
 closes. This preview does not import passwords or include an Orla password vault.
+
+
+## Test the exact Windows installer (local QA)
+
+Use a clean Windows VM with an interactive desktop and no real accounts.
+Check Authenticode for both the installer and the installed executable before
+approving a signed candidate. The expected publisher subject must be checked
+against a trusted release record, not copied from the candidate signature.
+
+```powershell
+./scripts/check-windows-signature.ps1 -Path 'C:\QA\Orla-setup.exe' -RequireSigned -ExpectedPublisher '<approved certificate subject>'
+./scripts/check-windows-signature.ps1 -Path 'C:\QA\Orla\orla-browser.exe' -RequireSigned -ExpectedPublisher '<approved certificate subject>'
+node scripts/smoke-installed-windows.mjs 'C:\QA\Orla\orla-browser.exe'
+```
+
+The installed-executable test uses Windows UI Automation and a temporary
+loopback fixture, not the debug smoke hook. It checks synthetic sign-in,
+a second step, private session separation and logout. It does not establish
+real identity provider or passkey compatibility. Record the exact installer
+SHA-256, Authenticode status, publisher and test output together. A build
+without a verified signature remains a preview, even if these tests pass.
