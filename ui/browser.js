@@ -796,7 +796,7 @@ function buildTabRow(id) {
   menu.dataset.focusKey = 'menu-' + id;
   menu.setAttribute('aria-haspopup', 'dialog');
   menu.setAttribute('aria-controls', 'tab-dialog');
-  menu.addEventListener('click', () => openTabOptions(id));
+  menu.addEventListener('click', () => openTabOptions(id, menu));
   setIcon(menu, 'more');
   const pin = document.createElement('button');
   pin.className = 'icon';
@@ -971,7 +971,7 @@ async function go(url) {
   await syncView(id);
 }
 
-function openDialog(dialog, canOpen = () => true) {
+function openDialog(dialog, canOpen = () => true, initialFocus) {
   return schedule(async () => {
     if (document.querySelector('dialog[open]') || !canOpen()) return false;
     omnibox.close();
@@ -979,6 +979,10 @@ function openDialog(dialog, canOpen = () => true) {
     if (!canOpen()) {
       await syncView();
       return false;
+    }
+    if (initialFocus?.isConnected && dialog.contains(initialFocus)) {
+      dialog.querySelector('[autofocus]')?.removeAttribute('autofocus');
+      initialFocus.setAttribute('autofocus', '');
     }
     dialog.showModal();
     return true;
@@ -1033,12 +1037,12 @@ async function moveTabToWorkspace(tabId, workspaceId) {
 const tabDialog = byId('tab-dialog');
 let optionsTabId;
 
-function openTabOptions(id) {
+function openTabOptions(id, opener = tabRows.get(id)?.select) {
   const tab = tabs.get(id);
   if (tab?.workspaceId !== activeWorkspace.id || document.querySelector('dialog[open]')) return;
   closeTabPreview();
   optionsTabId = id;
-  byId('tab-dialog-title').textContent = tabRows.get(id).select.getAttribute('aria-label');
+  byId('tab-dialog-title').textContent = tab.title || tab.url || 'Nova aba';
   const active = tabs.get(activeWorkspace.activeId);
   byId('tab-menu-split').disabled = id === activeWorkspace.activeId || !tab.url || !active?.url || Boolean(tab.failure || active.failure);
   byId('tab-menu-pin').disabled = !tab.url;
@@ -1047,18 +1051,34 @@ function openTabOptions(id) {
   byId('tab-menu-down').disabled = neighboringTab(id, 1) === undefined;
   const targets = [...workspaces.values()].filter((workspace) => workspace !== activeWorkspace);
   const field = byId('tab-menu-space');
-  field.replaceChildren(...targets.map(({ id, name }) => new Option(name, id)));
+  field.replaceChildren(...targets.map(({ id, name, profile }) =>
+    new Option(name + (profile !== activeWorkspace.profile ? ' · outro perfil' : ''), id)));
   byId('tab-menu-move-form').hidden = !targets.length || !hasContent(tab);
-  openDialog(tabDialog);
+  updateTabMoveNote();
+  opener?.focus({ preventScroll: true });
+  const first = tabDialog.querySelector('.tab-dialog-actions button:not(:disabled)');
+  openDialog(tabDialog, () => optionsTabId === id && tabs.get(id)?.workspaceId === activeWorkspace.id, first);
+}
+
+function updateTabMoveNote() {
+  const tab = tabs.get(optionsTabId);
+  const destination = workspaces.get(Number(byId('tab-menu-space').value));
+  const changesProfile = Boolean(tab?.loaded && destination && activeWorkspace.profile !== destination.profile);
+  byId('tab-menu-move-note').textContent = changesProfile
+    ? 'A aba será reaberta no outro perfil. A sessão e alterações não salvas podem não acompanhar.'
+    : '';
 }
 
 function tabOption(action) {
   const id = optionsTabId;
   if (!tabDialog.open) return;
   tabDialog.close();
-  schedule(() => {
+  schedule(async () => {
     const tab = tabs.get(id);
-    if (tab?.workspaceId === activeWorkspace.id) return action(id, tab);
+    if (tab?.workspaceId === activeWorkspace.id) await action(id, tab);
+    if (document.activeElement === document.body && !document.querySelector('dialog[open]')) {
+      (tabRows.get(activeWorkspace.activeId)?.select ?? address).focus({ preventScroll: true });
+    }
   });
 }
 
@@ -1083,6 +1103,7 @@ byId('tab-menu-duplicate').addEventListener('click', () => tabOption(async (_, t
   saveSession();
   await syncView();
 }));
+byId('tab-menu-space').addEventListener('change', updateTabMoveNote);
 byId('tab-menu-move-form').addEventListener('submit', (event) => {
   event.preventDefault();
   const target = Number(byId('tab-menu-space').value);
@@ -1214,7 +1235,10 @@ byId('extensions-toggle').addEventListener('click', () => {
   openDialog(byId('extensions-dialog'));
   void extensions.load();
 });
-byId('appearance').addEventListener('click', () => openDialog(byId('appearance-dialog')));
+byId('appearance').addEventListener('click', () => {
+  const dialog = byId('appearance-dialog');
+  openDialog(dialog, () => true, dialog.querySelector('input[name="theme"]:checked'));
+});
 byId('agent').addEventListener('click', () => openDialog(byId('agent-dialog')));
 for (const button of [byId('new-tab'), byId('add-tab')]) {
   button.addEventListener('click', () => schedule(() => openTab()));

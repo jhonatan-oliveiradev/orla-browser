@@ -30,6 +30,7 @@ export function initQuickSetup({ getCurrent, apply, openDialog }) {
   let opener = null;
   width.min = SIDEBAR_MIN;
   width.max = SIDEBAR_MAX;
+  document.getElementById('quick-setup-width-hint').textContent = `Entre ${SIDEBAR_MIN} e ${SIDEBAR_MAX} px.`;
   const addOption = (select, value, label) => {
     const option = document.createElement('option');
     option.value = value;
@@ -66,7 +67,8 @@ export function initQuickSetup({ getCurrent, apply, openDialog }) {
   form.addEventListener('input', updatePreview);
   document.getElementById('quick-setup-cancel').addEventListener('click', () => dialog.close());
   dialog.addEventListener('close', () => {
-    opener?.focus();
+    const active = document.activeElement;
+    if (!active || active === document.body || dialog.contains(active)) opener?.focus({ preventScroll: true });
     opener = null;
   });
   form.addEventListener('submit', (event) => {

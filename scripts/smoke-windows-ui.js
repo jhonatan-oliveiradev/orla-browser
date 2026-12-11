@@ -404,8 +404,20 @@
       click('#bookmarks-confirm');
       await until('A importação do arquivo Bookmarks não apareceu sem a lixeira.', restoredProfileBookmark);
       await until('O diálogo de favoritos não fechou.', () => !get('#bookmark-import-dialog').open);
+      get('#appearance').focus();
+      click('#appearance');
+      await until('Aparência não abriu com foco na paleta selecionada.', () =>
+        get('#appearance-dialog').open && document.activeElement === get('#appearance-dialog input[name="theme"]:checked')
+      );
+      click('#appearance-dialog .dialog-actions [data-dismiss]');
+      await until('Concluir não devolveu foco ao botão Aparência.', () =>
+        !get('#appearance-dialog').open && document.activeElement === get('#appearance')
+      );
       click('#quick-setup-open');
       await until('O ajuste rápido não abriu.', () => get('#quick-setup-dialog')?.open);
+      await until('Configuração rápida não começou no provedor de busca.', () =>
+        document.activeElement === get('#quick-setup-form [name="searchEngine"]')
+      );
       updateQuickSetup('theme', 'grafite');
       click('#quick-setup-cancel');
       if (document.documentElement.dataset.theme === 'grafite') throw new Error('Cancelar alterou o tema.');
@@ -623,6 +635,10 @@
       const firstRow = [...get('#tab-list').children].find((row) => row.innerText.includes('Teste local Orla'));
       firstRow.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
       await until('As ações da aba não abriram para criar o par.', () => get('#tab-dialog').open);
+      if (document.querySelectorAll('#tab-menu-split').length !== 1 ||
+          !get('#tab-dialog .tab-dialog-actions').contains(document.activeElement)) {
+        throw new Error('Ações da aba sem foco inicial ou com comandos duplicados.');
+      }
       click('#tab-menu-split');
       await until('As páginas não abriram lado a lado.', () => !get('#split-view').hidden &&
         get('#split-left').getBoundingClientRect().right < get('#split-right').getBoundingClientRect().left);
