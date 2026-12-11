@@ -39,3 +39,10 @@ References: [WebView2 script dialog event arguments](https://learn.microsoft.com
 2. In Quick Setup, confirm Narrator reads the two group names, the five field names and the allowed sidebar width. Use Tab through the form, Escape and reopen. The footer remains visible and the body scrolls independently. Ensure a late dismissal doesn't steal focus from another control.
 3. On a tab, use Shift+F10. The first available organizing action receives focus, «Abrir lado a lado» is present once, and Escape returns to the tab. Try a disposable site in two profiles to hear the reload warning before moving.
 4. Repeat with Windows contrast themes and reduced motion. Chromium tests at equivalent viewport sizes help catch obvious layout and focus regressions, but do not replace Narrator or native WebView2 integration testing.
+
+## Follow-up: compact chrome, feedback, first-use entry
+
+- Compact mode keeps the editable address and new tab in the main row. **Mais ferramentas** reveals the original secondary controls in a second row, without cloning or drawing over the native page. Escape restores focus to the disclosure; resizing keeps focus on a moved tool.
+- App errors and address validation have a visual notice in the browser chrome and a separate, persistent live region. Validation announces the error without using a WebView tooltip or taking the user's focus. Dismissing a focused notice returns to its originating input when possible.
+- **Primeiros passos** is optional and collapsed by default. Bookmark import still uses the existing local file chooser, preview, explicit confirmation and undo. Search remains usable without onboarding. No password import.
+- Website-script dialogs are a separate native integration. Keep the current implementation until ownership/origin, background tabs, cancel/timeout/navigation, beforeunload and Windows accessibility are validated. Do not replace permission, certificate or system dialogs as part of visual polish.

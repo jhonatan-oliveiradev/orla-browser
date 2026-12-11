@@ -77,7 +77,7 @@ button:disabled { opacity: .42; cursor: default; }
 }
 .toolbar .address { flex: 1 1 0; min-height: 36px; padding: 0 10px; border-radius: 9px; }
 .address:focus-within { border-color: color-mix(in srgb, var(--accent) 55%, transparent); box-shadow: 0 0 0 2px var(--active-surface); }
-.address input { width: 100%; min-width: 0; padding: 0; border: 0; outline: none; background: transparent; }
+.address input { flex: 1; min-width: 0; padding: 0; border: 0; outline: none; background: transparent; }
 .address input::placeholder { color: var(--muted); opacity: 1; }
 .address kbd { color: var(--muted); border: 1px solid var(--chrome-line); border-radius: 4px; padding: 1px 4px; font-size: 10px; }
 .toolbar-tools { gap: 1px; }
@@ -374,9 +374,13 @@ dialog p { color: var(--muted); }
 [value="areia"] + .theme-swatch { background: #eee7da; }
 .motion-option { margin: 12px 0 10px; }
 h2 { font-size: 18px; margin: 0; }
-#status { position: fixed; bottom: 18px; left: 18px; z-index: 1; background: var(--toolbar); padding: 12px; border: 1px solid var(--line); }
+#status:not([hidden]) { display: flex; align-items: start; gap: 8px; margin: 4px 8px; padding: 6px 8px 6px 10px; background: var(--toolbar); border: 1px solid var(--line); border-inline-start: 3px solid var(--accent); border-radius: 8px; }
+#status-message { flex: 1; min-width: 0; margin: 4px 0; overflow-wrap: anywhere; max-block-size: 4.5em; overflow: auto; font-size: 13px; }
+#status-dismiss { min-block-size: 28px; border-radius: 5px; font-size: 12px; }
+#toolbar-tools[hidden], #tools-toggle[hidden], #compact-tools[hidden] { display: none; }
+#tools-toggle[aria-expanded="true"] { color: var(--accent); background: var(--active-surface); }
 
-@media (max-width: 780px) {
+@media (max-width: 900px) {
   .toolbar { gap: 4px; padding-inline: 12px; }
   .toolbar .icon { width: 29px; padding-inline: 0; }
   .toolbar > #tabs-toggle { margin-right: 4px; }
@@ -384,11 +388,17 @@ h2 { font-size: 18px; margin: 0; }
   .window-actions { gap: 0; padding-left: 3px; }
   .toolbar .address kbd { display: none; }
 }
-@media (max-width: 620px) {
-  :root { --toolbar-height: 89px; }
+@media (max-width: 760px) {
+  :root:has(#tools-toggle[aria-expanded="true"]) { --toolbar-height: 96px; }
   .toolbar { flex-wrap: wrap; align-content: center; row-gap: 4px; }
-  .toolbar .address { flex: 0 0 100%; order: 1; }
-  .window-drag-space { flex: 1 1 12px; min-width: 6px; }
+  .window-drag-space { flex: 0 0 8px; }
+  #compact-tools:not([hidden]) {
+    flex: 0 0 100%; min-width: 0; display: flex; align-items: center; gap: 3px;
+    border-top: 1px solid var(--chrome-line); padding: 3px 2px 0;
+  }
+}
+@media (max-width: 500px) {
+  .toolbar .address img { display: none; }
 }
 @container (max-width: 420px) {
   .home-nav { padding-inline: 4%; gap: 2px; }
@@ -780,8 +790,13 @@ dialog :is(input, select, button):focus-visible, #find-bar :is(input, button):fo
 #bookmark-import-dialog { width: min(440px, calc(100vw - 36px)); }
 #bookmarks-preview-folders { overflow-wrap: anywhere; }
 
-#quick-setup-open { margin-block: 12px 0; padding: 6px 9px; border-radius: 6px; color: var(--muted); }
-#quick-setup-open:hover { background: var(--graphite); color: var(--text); }
+.start-guide { max-inline-size: 648px; margin-block-start: 12px; color: var(--muted); font-size: 13px; }
+.start-guide summary { inline-size: fit-content; padding: 6px 9px; border-radius: 6px; cursor: pointer; }
+.start-guide summary:hover { color: var(--text); background: var(--graphite); }
+.start-guide[open] { padding: 8px 12px; border-radius: 9px; border: 1px solid var(--line); background: var(--toolbar); }
+.start-guide p { margin: 6px 0 10px; line-height: 1.5; }
+.start-guide-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.start-guide-actions button { min-block-size: 34px; padding: 5px 10px; border-radius: 6px; border: 1px solid var(--line); }
 #quick-setup-dialog { width: min(478px, calc(100vw - 36px)); }
 .quick-setup-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 157px), 1fr)); gap: 10px 12px; }
 .quick-setup-fields label { display: grid; gap: 4px; color: var(--muted); font-size: 12px; }

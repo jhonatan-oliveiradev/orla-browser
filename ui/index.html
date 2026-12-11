@@ -22,11 +22,11 @@
       <input id="address" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="address-suggestions" aria-label="Pesquisar ou digitar endereço" placeholder="Pesquisar ou digitar URL" autocomplete="off" spellcheck="false">
       <kbd aria-hidden="true">Ctrl+L</kbd>
     </form>
-    <div class="toolbar-tools">
+    <button id="new-tab" class="icon" aria-label="Nova aba" title="Nova aba"><img src="assets/plus.svg" alt=""></button>
+    <div id="toolbar-tools" class="toolbar-tools">
       <button id="quick-tabs-toggle" class="icon" type="button" aria-label="Encontrar abas, espaços e capturas" title="Encontrar abas, espaços e capturas (Ctrl+Shift+K)" data-static-icon="search"></button>
       <button id="page-options" class="icon" type="button" aria-label="Ações da página" title="Ações da página" aria-haspopup="dialog" aria-controls="page-dialog" disabled data-static-icon="more"></button>
       <button id="favorite-page" class="icon" aria-label="Favoritar página" aria-pressed="false" disabled></button>
-      <button id="new-tab" class="icon" aria-label="Nova aba" title="Nova aba"><img src="assets/plus.svg" alt=""></button>
       <button id="private-window-toolbar" class="icon" type="button" aria-label="Abrir janela privada" title="Abrir janela privada (Ctrl+Shift+N)" aria-keyshortcuts="Control+Shift+N" data-static-icon="private"></button>
       <button id="appearance" class="icon" type="button" aria-label="Aparência" title="Aparência" aria-haspopup="dialog" aria-controls="appearance-dialog" data-static-icon="appearance"></button>
       <button id="downloads-toggle" class="icon" type="button" aria-label="Downloads" title="Downloads" aria-haspopup="dialog" aria-controls="downloads-dialog" data-static-icon="download"></button>
@@ -35,12 +35,14 @@
       <button id="extensions-toggle" class="icon" type="button" aria-label="Extensões" title="Extensões" aria-haspopup="dialog" aria-controls="extensions-dialog" data-static-icon="extensions"></button>
       <button id="agent" class="icon" type="button" aria-label="Agente" title="Agente" aria-haspopup="dialog" aria-controls="agent-dialog" data-static-icon="agent"></button>
     </div>
+    <button id="tools-toggle" class="icon" type="button" aria-label="Mais ferramentas" title="Mais ferramentas" aria-expanded="false" aria-controls="compact-tools" data-static-icon="more" hidden></button>
     <div class="window-drag-space" data-tauri-drag-region aria-hidden="true"></div>
     <div class="window-actions" aria-label="Controles da janela">
       <button class="icon" data-window-action="minimize" aria-label="Minimizar"><img src="assets/min.svg" alt=""></button>
       <button class="icon" data-window-action="maximize" aria-label="Maximizar janela" title="Maximizar janela" data-static-icon="maximize"></button>
       <button class="icon" data-window-action="close" aria-label="Fechar janela"><img src="assets/close.svg" alt=""></button>
     </div>
+    <div id="compact-tools" role="group" aria-label="Mais ferramentas" hidden></div>
   </header>
   <div class="browser-workspace">
     <aside id="tab-sidebar" class="tab-sidebar" aria-labelledby="tab-heading">
@@ -73,6 +75,7 @@
     </aside>
     <div id="site-stage" class="site-stage">
       <div class="stage-controls">
+        <div id="status" hidden><p id="status-message"></p><button id="status-dismiss" type="button">Dispensar</button></div>
         <ul id="address-suggestions" class="address-suggestions" role="listbox" aria-label="Sugestões locais" hidden></ul>
         <div id="session-recovery" class="session-recovery" hidden>
           <p role="status">Restauramos a última cópia disponível das suas abas e espaços.</p>
@@ -129,7 +132,14 @@
               <input id="home-search" type="text" aria-label="Buscar na web" placeholder="Buscar na web" autocomplete="off" spellcheck="false">
               <button type="submit" aria-label="Pesquisar" title="Pesquisar" data-static-icon="forward"></button>
             </form>
-            <button id="quick-setup-open" type="button" aria-haspopup="dialog" aria-controls="quick-setup-dialog">Configurar para começar</button>
+            <details class="start-guide" id="start-guide">
+              <summary>Primeiros passos</summary>
+              <p>Traga seus favoritos e escolha como navegar. O Orla só lê o arquivo que você selecionar e não importa senhas.</p>
+              <div class="start-guide-actions">
+                <button id="start-import" type="button" class="primary" aria-haspopup="dialog" aria-controls="bookmark-import-dialog">Importar favoritos</button>
+                <button id="quick-setup-open" type="button" aria-haspopup="dialog" aria-controls="quick-setup-dialog">Personalizar o Orla</button>
+              </div>
+            </details>
             <nav class="favorites" aria-label="Favoritos">
               <div class="collection-heading">
                 <p>Favoritos</p>
@@ -375,7 +385,7 @@
     <div data-resize="West"></div>
     <div data-resize="NorthWest"></div>
   </div>
-  <p id="status" role="status" hidden></p>
+  <p id="status-announcement" class="visually-hidden" role="status" aria-atomic="true"></p>
   <dialog id="quick-setup-dialog" class="orla-settings-dialog" aria-labelledby="quick-setup-title" aria-describedby="quick-setup-description">
     <header class="dialog-heading"><h2 id="quick-setup-title">Configuração rápida</h2></header>
     <form id="quick-setup-form">

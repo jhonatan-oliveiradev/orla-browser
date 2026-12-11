@@ -1,3 +1,4 @@
+import { initToolbarTools, initShellStatus } from './toolbar-feedback.js';
 import { CLIP_LIMIT, initClips } from './clips.js';
 import { bindSplit } from './split.js';
 import { initQuickTabs } from './quick-tabs.js';
@@ -31,7 +32,14 @@ const tauri = window.__TAURI__;
 const byId = (id) => document.getElementById(id);
 const address = byId('address');
 const home = byId('home');
-const status = byId('status');
+const shellStatus = initShellStatus({
+  notice: byId('status'), message: byId('status-message'), announcer: byId('status-announcement'),
+  dismiss: byId('status-dismiss'), fallback: address,
+});
+initToolbarTools({
+  toolbar: byId('toolbar-tools'), compactTools: byId('compact-tools'), toggle: byId('tools-toggle'),
+  fallback: byId('new-tab'), media: window.matchMedia('(max-width: 760px)'),
+});
 const homeSearch = byId('home-search');
 const providerInput = byId('search-provider-url');
 const providerDialog = byId('search-provider-dialog');
@@ -93,8 +101,7 @@ let pending = Promise.resolve();
 let storageFailed = false;
 
 function showError(error) {
-  status.textContent = String(error.message ?? error);
-  status.hidden = false;
+  shellStatus.show(String(error?.message ?? error));
 }
 
 function schedule(action) {
@@ -291,6 +298,7 @@ let bookmarkOpener = bookmarkChoose;
 let bookmarkReading = false;
 
 bookmarkChoose.addEventListener('click', () => bookmarkFile.click());
+byId('start-import').addEventListener('click', () => bookmarkFile.click());
 bookmarkProfileChoose.addEventListener('click', () => bookmarkProfileFile.click());
 
 async function openBookmarkPreview(input, opener, profile) {
@@ -945,7 +953,7 @@ async function syncView(focusTabId) {
 }
 
 async function go(url) {
-  status.hidden = true;
+  shellStatus.clear();
   omnibox.close();
   const target = websiteAddress(url);
   if (!target) throw new Error('Use um endereço HTTP ou HTTPS válido, sem credenciais.');
@@ -1417,12 +1425,11 @@ for (const [form, input] of [[byId('address-form'), address], [byId('home-search
       try {
         await submitNavigation(value);
       } catch (error) {
-        input.setCustomValidity(String(error.message ?? error));
-        input.reportValidity();
+        if (value === input.value) shellStatus.show(String(error?.message ?? error), input);
       }
     });
   });
-  input.addEventListener('input', () => input.setCustomValidity(''));
+  input.addEventListener('input', () => shellStatus.clearFor(input));
 }
 address.addEventListener('input', () => { addressDirty = true; });
 address.addEventListener('keydown', (event) => {
