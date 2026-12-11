@@ -23,7 +23,12 @@ export function LegalPage({ id }: { id: LegalPageId }) {
         <h1>{page.title}</h1>
         <p className={styles.intro}>{page.intro}</p>
         {page.sections.map(([title, body]) => <section key={title}><h2>{title}</h2><p>{body}</p></section>)}
-        {id === 'privacy' && <p><a href="https://privacy.microsoft.com/en-us/privacystatement">Microsoft Privacy Statement</a></p>}
+        {id === 'privacy' && <ul>
+          <li><a href="https://privacy.microsoft.com/en-us/privacystatement">Microsoft Privacy Statement</a></li>
+          <li><a href="https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/data-privacy">Data and privacy in WebView2</a></li>
+          <li><a href="https://learn.microsoft.com/en-us/microsoft-edge/privacy-whitepaper/#microsoft-defender-smartscreen">Microsoft Defender SmartScreen</a></li>
+          <li><Link href="/privacy/pt-br" lang="pt-BR">Política de privacidade em português</Link></li>
+        </ul>}
       </main>
       <footer className={styles.footer}><a href={legalContact}>Contact NX Studio</a></footer>
     </div>
