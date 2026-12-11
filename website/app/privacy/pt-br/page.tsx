@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { legalContact } from '../../../components/legal-copy';
+import { legalContact, legalController } from '../../../components/legal-copy';
 import styles from '../../../components/legal-page.module.css';
 
 export const metadata: Metadata = {
@@ -14,7 +14,7 @@ const sections = [
   ['Microsoft Edge WebView2 e SmartScreen', 'O Orla usa o Microsoft Edge WebView2 Runtime para exibir sites. O WebView2 envia dados de diagnóstico à Microsoft; os diagnósticos opcionais seguem Configurações do Windows → Privacidade e segurança → Diagnóstico e comentários. O Orla usa o Microsoft Defender SmartScreen pelo WebView2. Para verificar conteúdo potencialmente perigoso, o SmartScreen coleta e envia informações à Microsoft conforme a Declaração de Privacidade e a documentação vinculadas abaixo.'],
   ['Janela privada', 'A janela privada usa uma sessão separada. Ela não oculta sua atividade dos sites, do operador da rede nem do provedor de internet. Arquivos que você baixa ou salva podem permanecer no dispositivo.'],
   ['Site do Orla e suporte', 'Ao acessar o site do Orla, a infraestrutura de hospedagem processa dados técnicos da requisição, como o endereço IP, para entregar a página. Se você nos procurar, usamos as informações que você enviar para responder e acompanhar seu pedido. Não inclua senhas, chaves de API nem histórico pessoal em pedidos de suporte.'],
-  ['Suas escolhas e seus direitos', 'Você pode apagar o histórico de navegação no painel Retomar e remover os arquivos que exportar ou baixar. Para dúvidas ou pedidos de acesso, correção ou exclusão de dados tratados pela NX Studio, use o contato abaixo. Seus direitos dependem da legislação aplicável.'],
+  ['Suas escolhas e seus direitos', 'Você pode apagar o histórico de navegação no painel Retomar e remover os arquivos que exportar ou baixar. Para dúvidas ou pedidos de acesso, correção ou exclusão de dados tratados pelo Orla, use o contato abaixo. Seus direitos dependem da legislação aplicável.'],
 ] as const;
 
 export default function PrivacyPtBrPage() {
@@ -32,6 +32,7 @@ export default function PrivacyPtBrPage() {
         <p className={styles.eyebrow}>NX Studio / Orla Browser</p>
         <h1>Política de privacidade</h1>
         <p className={styles.intro}>Esta política cobre a versão prévia do Orla para Windows e o site do Orla. Ela não cobre os serviços nem as páginas que você abre no navegador.</p>
+        <p><strong>Controlador de dados:</strong> {legalController}. Para pedidos de privacidade, use o <a href={legalContact}>canal de contato da ENEX</a>.</p>
         {sections.map(([title, body]) => <section key={title}><h2>{title}</h2><p>{body}</p></section>)}
         <ul>
           <li><a href="https://privacy.microsoft.com/pt-br/privacystatement">Declaração de Privacidade da Microsoft</a></li>

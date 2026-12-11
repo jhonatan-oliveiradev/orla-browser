@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { legalContact, legalPages, type LegalPageId } from './legal-copy';
+import { legalContact, legalController, legalPages, type LegalPageId } from './legal-copy';
 import styles from './legal-page.module.css';
 
 export function legalMetadata(id: LegalPageId): Metadata {
@@ -22,6 +22,7 @@ export function LegalPage({ id }: { id: LegalPageId }) {
         <p className={styles.eyebrow}>NX Studio / Orla Browser</p>
         <h1>{page.title}</h1>
         <p className={styles.intro}>{page.intro}</p>
+        {id === 'privacy' && <p><strong>Data controller:</strong> {legalController}. For privacy requests, use the <a href={legalContact}>ENEX contact page</a>.</p>}
         {page.sections.map(([title, body]) => <section key={title}><h2>{title}</h2><p>{body}</p></section>)}
         {id === 'privacy' && <ul>
           <li><a href="https://privacy.microsoft.com/en-us/privacystatement">Microsoft Privacy Statement</a></li>

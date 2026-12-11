@@ -1,3 +1,4 @@
+export const legalController = 'Jhonatan Roberto de Oliveira';
 export const legalContact = 'https://enex.studio/contato';
 
 export const legalPages = {
@@ -10,7 +11,7 @@ export const legalPages = {
       ['Microsoft Edge WebView2 and SmartScreen', 'Orla uses the Microsoft Edge WebView2 Runtime to display sites. WebView2 sends diagnostic data to Microsoft; optional diagnostics follow Windows Settings → Privacy & security → Diagnostics & feedback. Orla uses Microsoft Defender SmartScreen through WebView2. To check for unsafe web content, SmartScreen collects and sends information to Microsoft as described in Microsoft’s Privacy Statement and the Microsoft Edge privacy documentation linked below.'],
       ['Private browsing', 'A private window uses a separate browsing session. It does not hide your activity from websites, your network operator or your internet provider. Files you save or download can remain on your device.'],
       ['Orla website and support', 'When you visit the Orla product website, its hosting infrastructure processes technical request data, such as your IP address, to deliver the page. Data you submit through a support channel is separate from your local browser data. If you contact us, we use the information you send to answer and follow up. Do not include passwords, API keys or private browsing records in a support request.'],
-      ['Your choices and rights', 'You can delete browsing history from the Retomar panel and remove files you exported or downloaded. For questions about this policy or to request access, correction or deletion of personal data handled by NX Studio, use the contact link below. Your rights depend on the applicable law.'],
+      ['Your choices and rights', 'You can delete browsing history from the Retomar panel and remove files you exported or downloaded. For questions about this policy or to request access, correction or deletion of personal data handled through Orla, use the contact link below. Your rights depend on the applicable law.'],
     ],
   },
   terms: {
