@@ -6,6 +6,7 @@ import { DeskOpening } from '../components/desk-opening';
 import { DeskAssemble, DeskNativeStage } from '../components/desk-native';
 import { OrlaGlass } from '../components/orla-glass';
 import { WorkspaceDemo } from '../components/workspace-demo';
+import { legalPages } from '../components/legal-copy';
 import './journey.css';
 import './desk.css';
 import './desk-assembly.css';
@@ -111,6 +112,7 @@ export default function Home() {
               <a href="#questions">Questions <ArrowUpRight size={14} /></a>
               <a href={repo}>GitHub <ArrowUpRight size={14} /></a>
               <a href={repo + '/issues'}>Report an issue <ArrowUpRight size={14} /></a>
+              {Object.values(legalPages).map((page) => <a href={page.href} key={page.href}>{page.label} <ArrowUpRight size={14} /></a>)}
             </nav>
           </div>
         </div>

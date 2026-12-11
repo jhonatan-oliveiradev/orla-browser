@@ -1,0 +1,31 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { legalContact, legalPages, type LegalPageId } from './legal-copy';
+import styles from './legal-page.module.css';
+
+export function legalMetadata(id: LegalPageId): Metadata {
+  const page = legalPages[id];
+  return { title: `${page.title} | Orla Browser`, description: page.intro, openGraph: { title: `${page.title} | Orla Browser`, description: page.intro, type: 'website' } };
+}
+
+export function LegalPage({ id }: { id: LegalPageId }) {
+  const page = legalPages[id];
+  return (
+    <div className={styles.shell}>
+      <header className={styles.header}>
+        <Link href="/">← Orla Browser</Link>
+        <nav aria-label="Legal information">{Object.entries(legalPages).map(([key, item]) => (
+          <Link key={key} href={item.href} aria-current={key === id ? 'page' : undefined}>{item.label}</Link>
+        ))}</nav>
+      </header>
+      <main className={styles.main}>
+        <p className={styles.eyebrow}>NX Studio / Orla Browser</p>
+        <h1>{page.title}</h1>
+        <p className={styles.intro}>{page.intro}</p>
+        {page.sections.map(([title, body]) => <section key={title}><h2>{title}</h2><p>{body}</p></section>)}
+        {id === 'privacy' && <p><a href="https://privacy.microsoft.com/en-us/privacystatement">Microsoft Privacy Statement</a></p>}
+      </main>
+      <footer className={styles.footer}><a href={legalContact}>Contact NX Studio</a></footer>
+    </div>
+  );
+}

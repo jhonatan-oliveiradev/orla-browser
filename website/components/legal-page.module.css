@@ -1,0 +1,14 @@
+.shell{min-height:100vh;background:#0d1016;color:#eff3fa;padding:0 max(1.25rem,calc((100% - 66rem)/2));font-family:system-ui,sans-serif}
+.header,.footer{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;padding:1.4rem 0}
+.header{border-bottom:1px solid #39455a}.footer{border-top:1px solid #39455a}
+.header nav{display:flex;flex-wrap:wrap;gap:.7rem 1.2rem}
+.shell a{color:#bcd7ff;text-decoration:underline;text-underline-offset:.22em}
+.shell a[aria-current=page]{color:#fff;font-weight:700}
+.shell a:focus-visible{outline:2px solid #bcd7ff;outline-offset:.3rem}
+.main{max-width:68ch;margin-inline:auto;padding:clamp(2.8rem,8vw,6rem) 0}
+.eyebrow{font-size:.8rem;letter-spacing:.12em;text-transform:uppercase;color:#bcd7ff}
+.main h1{font-size:clamp(2.5rem,8vw,4.5rem);line-height:1.05;letter-spacing:-.055em;margin:.5rem 0 1rem;overflow-wrap:break-word}
+.main h2{font-size:1.25rem;color:#eff3fa;margin:0 0 .45rem}
+.main p{line-height:1.7}
+.main section{margin-top:1.8rem;color:#d4dceb}
+.intro{font-size:1.15rem;color:#d4dceb}
