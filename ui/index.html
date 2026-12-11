@@ -545,9 +545,23 @@
       </fieldset>
     </div>
     <footer class="dialog-actions">
+      <button id="about-open" type="button" aria-haspopup="dialog" aria-controls="about-dialog">Sobre o Orla</button>
       <button id="settings-search" type="button">Configurar SearXNG</button>
       <button id="quick-setup-settings" type="button" aria-haspopup="dialog" aria-controls="quick-setup-dialog">Configuração rápida</button>
       <button class="primary" type="button" data-dismiss>Concluir</button>
+    </footer>
+  </dialog>
+  <dialog id="about-dialog" class="orla-settings-dialog" aria-labelledby="about-heading" aria-describedby="about-description">
+    <header class="dialog-heading">
+      <h2 id="about-heading">Sobre o Orla</h2>
+    </header>
+    <div class="settings-scroll">
+      <p id="about-description">A Microsoft Store verifica e instala as atualizações do Orla. Se houver uma versão disponível para sua conta, você verá a opção Atualizar na Store.</p>
+      <p id="about-update-status" role="status" aria-atomic="true"></p>
+    </div>
+    <footer class="dialog-actions">
+      <button type="button" data-dismiss>Fechar</button>
+      <button id="about-check-updates" type="button" class="primary">Verificar atualizações</button>
     </footer>
   </dialog>
   <dialog id="quick-tabs" aria-labelledby="quick-tabs-title">

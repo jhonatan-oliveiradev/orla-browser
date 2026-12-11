@@ -60,6 +60,32 @@ fn ui_only(caller: &Webview) -> CommandResult {
     }
 }
 
+#[tauri::command]
+fn open_store_updates(caller: Webview) -> CommandResult {
+    ui_only(&caller)?;
+    #[cfg(windows)]
+    {
+        use windows::Win32::UI::{Shell::ShellExecuteW, WindowsAndMessaging::SW_SHOWNORMAL};
+        use windows_core::{w, PCWSTR};
+
+        // Only launch Orla's fixed Store URI. Never take an external URI from IPC.
+        let result = unsafe {
+            ShellExecuteW(
+                None,
+                w!("open"),
+                w!("ms-windows-store://pdp/?ProductId=9MWV0F2R0869"),
+                PCWSTR::null(),
+                PCWSTR::null(),
+                SW_SHOWNORMAL,
+            )
+        };
+        if result.0 as isize > 32 {
+            return Ok(());
+        }
+    }
+    Err("Não foi possível abrir a Microsoft Store.".into())
+}
+
 fn website(url: &Url) -> bool {
     matches!(url.scheme(), "http" | "https")
         && url.host_str().is_some()
@@ -294,6 +320,7 @@ fn main() {
     #[cfg(all(windows, debug_assertions, feature = "windows-smoke"))]
     let app = app.setup(smoke::setup);
     app.invoke_handler(tauri::generate_handler![
+            open_store_updates,
             navigate_tab,
             capture::capture_page,
             private::open_private,

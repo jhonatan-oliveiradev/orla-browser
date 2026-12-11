@@ -1247,6 +1247,29 @@ byId('appearance').addEventListener('click', () => {
   const dialog = byId('appearance-dialog');
   openDialog(dialog, () => true, dialog.querySelector('input[name="theme"]:checked'));
 });
+const aboutDialog = byId('about-dialog');
+const storeUpdateButton = byId('about-check-updates');
+const storeUpdateStatus = byId('about-update-status');
+let openingStore = false;
+byId('about-open').addEventListener('click', () => {
+  byId('appearance-dialog').close();
+  storeUpdateStatus.textContent = '';
+  openDialog(aboutDialog, () => true, storeUpdateButton);
+});
+storeUpdateButton.addEventListener('click', async () => {
+  if (openingStore) return;
+  openingStore = true;
+  storeUpdateStatus.textContent = '';
+  try {
+    await invoke('open_store_updates');
+  } catch {
+    if (aboutDialog.open) {
+      storeUpdateStatus.textContent = 'Não foi possível abrir a Microsoft Store. Abra a Store pelo menu Iniciar e procure pelo Orla Browser.';
+    }
+  } finally {
+    openingStore = false;
+  }
+});
 byId('agent').addEventListener('click', () => openDialog(byId('agent-dialog')));
 for (const button of [byId('new-tab'), byId('add-tab')]) {
   button.addEventListener('click', () => schedule(() => openTab()));

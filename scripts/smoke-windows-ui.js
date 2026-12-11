@@ -413,6 +413,16 @@
       await until('Concluir não devolveu foco ao botão Aparência.', () =>
         !get('#appearance-dialog').open && document.activeElement === get('#appearance')
       );
+      click('#appearance');
+      await until('Aparência não reabriu.', () => get('#appearance-dialog').open);
+      click('#about-open');
+      await until('Sobre o Orla não abriu com foco no botão da Store.', () =>
+        !get('#appearance-dialog').open && get('#about-dialog').open &&
+        document.activeElement === get('#about-check-updates')
+      );
+      // The Microsoft Store is not launched on the unattended runner.
+      click('#about-dialog [data-dismiss]');
+      await until('Sobre o Orla não fechou.', () => !get('#about-dialog').open);
       click('#quick-setup-open');
       await until('O ajuste rápido não abriu.', () => get('#quick-setup-dialog')?.open);
       await until('Configuração rápida não começou no provedor de busca.', () =>
