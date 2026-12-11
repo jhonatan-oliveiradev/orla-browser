@@ -355,7 +355,7 @@ dialog p { color: var(--muted); }
 #workspace-link-panel p { font-size: 12px; }
 #workspace-link-preview:empty { display: none; }
 .workspace-fields { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; }
-.workspace-fields :is(input, select) {
+.workspace-fields input {
   min-width: 0; padding: 8px; border: 1px solid var(--line); border-radius: 6px;
   background: var(--graphite); color: var(--text); font: inherit;
 }
@@ -701,12 +701,7 @@ dialog :is(input, select, button):focus-visible, #find-bar :is(input, button):fo
 #devtools-open-full:not(:disabled):hover { border-color: var(--accent); }
 
 #devtools-close { margin-left: 0; }
-.devtools :is(select, input) { color: var(--text); }
-.devtools select {
-  max-width: 100%; min-height: 27px; padding-inline: 4px;
-  border: 1px solid var(--chrome-line); border-radius: 5px; background: var(--graphite);
-  font: inherit; font-size: 11px;
-}
+.devtools input { color: var(--text); }
 .devtools-syntax-tag { color: var(--inspect-tag); }
 .devtools-syntax-attribute, #devtools-styles dt { color: var(--inspect-attribute); }
 .devtools-syntax-value { color: var(--inspect-value); }
@@ -790,7 +785,7 @@ dialog :is(input, select, button):focus-visible, #find-bar :is(input, button):fo
 #quick-setup-dialog { width: min(478px, calc(100vw - 36px)); }
 .quick-setup-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 157px), 1fr)); gap: 10px 12px; }
 .quick-setup-fields label { display: grid; gap: 4px; color: var(--muted); font-size: 12px; }
-.quick-setup-fields :is(select, input) { min-width: 0; min-height: 35px; padding: 6px 8px; color: var(--text); background: var(--graphite); border: 1px solid var(--line); border-radius: 6px; }
+.quick-setup-fields input { min-width: 0; min-height: 38px; padding: 6px 8px; color: var(--text); background: var(--graphite); border: 1px solid var(--line); border-radius: 6px; }
 #quick-setup-preview { background: var(--graphite); border-radius: 6px; color: var(--text); padding: 9px; line-height: 1.5; }
 .quick-setup-note, #quick-setup-status { font-size: 12px; }
 #quick-setup-status:empty { display: none; }
@@ -850,7 +845,7 @@ dialog :is(input, select, button):focus-visible, #find-bar :is(input, button):fo
 #quick-tabs-results, #bookmarks-tree { list-style: none; padding: 0; margin-block: 10px; max-height: 50dvh; overflow: auto; }
 #quick-tabs-results button { display: grid; text-align: start; width: 100%; gap: 2px; overflow-wrap: anywhere; }
 #quick-tabs-results small, #bookmarks-tree small { color: var(--muted); }
-#quick-tabs-query, #bookmark-editor :is(input,select), .reader-controls select { color: var(--text); background: var(--graphite); border: 1px solid var(--line); border-radius: 6px; padding: 7px; }
+#quick-tabs-query, #bookmark-editor input { color: var(--text); background: var(--graphite); border: 1px solid var(--line); border-radius: 6px; padding: 7px; }
 #quick-tabs-query, #bookmark-editor :is(input,select) { width: 100%; }
 .library-actions, .reader-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
 #bookmarks-tree li { display: flex; align-items: center; justify-content: space-between; gap: 5px; padding-inline-start: calc(var(--folder-depth, 0) * 10px); }

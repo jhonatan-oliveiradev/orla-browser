@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Orla Browser</title>
   <link rel="stylesheet" href="orla.css">
+  <link rel="stylesheet" href="orla-select.css">
   <script type="module" src="browser.js"></script>
 </head>
 <body>
@@ -292,7 +293,7 @@
             <button id="devtools-tab-console" type="button" role="tab" aria-selected="false" aria-controls="devtools-console" tabindex="-1" data-devtools-section="console">Console</button>
             <button id="devtools-tab-network" type="button" role="tab" aria-selected="false" aria-controls="devtools-network" tabindex="-1" data-devtools-section="network">Rede</button>
           </div>
-          <select id="devtools-position" aria-label="Posição da DevTools">
+          <select class="orla-select orla-select--compact" id="devtools-position" aria-label="Posição da DevTools">
             <option value="bottom">Embaixo</option>
             <option value="left">À esquerda</option>
             <option value="right">À direita</option>
@@ -310,7 +311,7 @@
           </div>
           <div class="devtools-column">
             <div class="devtools-actions">
-              <select id="devtools-style-view" aria-label="Modo de estilos">
+              <select class="orla-select orla-select--compact" id="devtools-style-view" aria-label="Modo de estilos">
                 <option value="computed">Computados</option>
                 <option value="rules">Regras CSS</option>
               </select>
@@ -323,7 +324,7 @@
         </section>
         <section id="devtools-console" class="devtools-stream" role="tabpanel" aria-labelledby="devtools-tab-console" hidden>
           <div class="devtools-actions">
-            <select id="devtools-level" aria-label="Nível das mensagens">
+            <select class="orla-select orla-select--compact" id="devtools-level" aria-label="Nível das mensagens">
               <option value="all">Todos os níveis</option>
               <option value="error">Erros</option>
               <option value="warning">Avisos</option>
@@ -379,13 +380,13 @@
     <p id="quick-setup-description">Escolha manualmente como quer usar o Orla. Seu navegador atual não será lido nem alterado.</p>
     <form id="quick-setup-form">
       <div class="quick-setup-fields">
-        <label>Busca padrão<select name="searchEngine" required autofocus></select></label>
-        <label>Tema<select name="theme" required></select></label>
+        <label>Busca padrão<select class="orla-select" name="searchEngine" required autofocus></select></label>
+        <label>Tema<select class="orla-select" name="theme" required></select></label>
         <label>Densidade
-          <select name="density"><option value="comfortable">Confortável</option><option value="compact">Compacta</option></select>
+          <select class="orla-select" name="density"><option value="comfortable">Confortável</option><option value="compact">Compacta</option></select>
         </label>
         <label>Barra lateral
-          <select name="sidebarMode"><option value="expanded">Expandida</option><option value="collapsed">Recolhida</option></select>
+          <select class="orla-select" name="sidebarMode"><option value="expanded">Expandida</option><option value="collapsed">Recolhida</option></select>
         </label>
         <label>Largura expandida (px)<input name="width" type="number" step="1" required></label>
       </div>
@@ -448,7 +449,7 @@
     <form id="workspace-move-form" class="workspace-form" hidden>
       <label for="workspace-move-target">Mover a aba atual para</label>
       <div class="workspace-fields">
-        <select id="workspace-move-target"></select>
+        <select class="orla-select" id="workspace-move-target"></select>
         <button type="submit">Mover</button>
       </div>
     </form>
@@ -528,7 +529,7 @@
     <ul id="bookmarks-tree"></ul>
     <form id="bookmark-editor" class="workspace-form" hidden>
       <label for="bookmark-name">Nome</label><input id="bookmark-name" maxlength="100" required>
-      <label for="bookmark-parent">Pasta de destino</label><select id="bookmark-parent"></select>
+      <label for="bookmark-parent">Pasta de destino</label><select class="orla-select" id="bookmark-parent"></select>
       <div class="library-actions"><button type="submit" class="primary">Salvar</button><button id="bookmark-edit-cancel" type="button">Cancelar</button></div>
     </form>
     <p id="bookmark-editor-status" role="status"></p>
@@ -548,9 +549,9 @@
   <dialog id="reader-dialog" aria-labelledby="reader-heading">
     <header class="dialog-heading"><h2 id="reader-heading">Modo de leitura</h2><button class="icon" type="button" data-dismiss aria-label="Fechar leitura" data-static-icon="close"></button></header>
     <div class="reader-controls">
-      <label>Fonte <select id="reader-font"><option value="serif">Serifada</option><option value="sans">Sem serifa</option></select></label>
-      <label>Tamanho <select id="reader-size"><option value="small">Menor</option><option selected value="normal">Normal</option><option value="large">Maior</option></select></label>
-      <label>Largura <select id="reader-width"><option value="narrow">Estreita</option><option selected value="normal">Normal</option><option value="wide">Ampla</option></select></label>
+      <label>Fonte <select class="orla-select orla-select--compact" id="reader-font"><option value="serif">Serifada</option><option value="sans">Sem serifa</option></select></label>
+      <label>Tamanho <select class="orla-select orla-select--compact" id="reader-size"><option value="small">Menor</option><option selected value="normal">Normal</option><option value="large">Maior</option></select></label>
+      <label>Largura <select class="orla-select orla-select--compact" id="reader-width"><option value="narrow">Estreita</option><option selected value="normal">Normal</option><option value="wide">Ampla</option></select></label>
     </div>
     <p id="reader-status" role="status"></p><article id="reader-content"></article>
   </dialog>
@@ -572,7 +573,7 @@
     <form id="tab-menu-move-form" class="workspace-form" hidden>
       <label for="tab-menu-space">Mover para outro espaço</label>
       <div class="workspace-fields">
-        <select id="tab-menu-space"></select>
+        <select class="orla-select" id="tab-menu-space"></select>
         <button class="primary" type="submit">Mover</button>
       </div>
     </form>
@@ -589,7 +590,7 @@
     <div id="capture-color-controls" class="capture-color-controls" hidden>
       <span id="capture-color-swatch" aria-hidden="true"></span>
       <label class="capture-format-label">Formato
-        <select id="capture-color-format">
+        <select class="orla-select orla-select--compact" id="capture-color-format">
           <option value="hex">HEX</option>
           <option value="rgb">RGB</option>
           <option value="hsl">HSL</option>
