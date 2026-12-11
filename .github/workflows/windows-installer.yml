@@ -75,6 +75,7 @@ jobs:
         if: github.event_name == 'pull_request'
         run: cargo check --locked --manifest-path src-tauri/Cargo.toml --target x86_64-pc-windows-msvc
       - name: Build installer
+        id: build-installer
         if: github.event_name == 'workflow_dispatch' || (github.event.pull_request.head.repo.full_name == github.repository && contains(github.event.pull_request.labels.*.name, 'windows-preview'))
         run: npm run build:installer
       - name: Verify signature and exercise the installed Orla
@@ -103,8 +104,9 @@ jobs:
           & ./scripts/check-windows-signature.ps1 -Path $appPath @signArgs
           node scripts/smoke-installed-windows.mjs $appPath
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      # Packing here is structural QA only. Observe its result even if UI QA fails.
       - name: Validate unsigned MSIX packaging with a synthetic identity
-        if: success() && needs.native-webview2.result == 'success' && (github.event_name == 'workflow_dispatch' || (github.event.pull_request.head.repo.full_name == github.repository && contains(github.event.pull_request.labels.*.name, 'windows-preview')))
+        if: ${{ !cancelled() && steps.build-installer.outcome == 'success' }}
         shell: pwsh
         run: |
           ./scripts/package-windows-msix.ps1 `

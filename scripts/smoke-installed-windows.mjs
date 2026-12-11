@@ -8,10 +8,20 @@ const app = process.argv[2];
 if (process.platform !== 'win32' || !app) throw new Error('Pass the installed Orla executable on Windows.');
 
 const login = createLoginFixture();
+// No request bodies, cookies, ports or headers: these fixed phases identify
+// whether UI Automation missed a submission, a server reply or rendered text.
+const phases = new Set(['', '/password', '/code', '/session', '/private-proof', '/logout']);
+const exchanges = [];
 const server = createServer((request, response) => {
   if (!/^\/orla-test-login(?:\/|$)/.test(request.url)) {
     response.writeHead(404).end();
     return;
+  }
+  const phase = request.url.slice('/orla-test-login'.length);
+  if (phases.has(phase) && ['POST', 'GET'].includes(request.method)) {
+    response.once('finish', () => {
+      if (exchanges.length < 40) exchanges.push(`${request.method} ${phase || '/'} -> ${response.statusCode}`);
+    });
   }
   void login(request, response).catch(() => {
     if (!response.headersSent) response.writeHead(500);
@@ -34,7 +44,10 @@ try {
     clearTimeout(timer);
   }
   const [status, signal] = result;
-  if (status !== 0) throw new Error('Installed Orla UI smoke failed: ' + (signal ?? status));
+  if (status !== 0) {
+    console.error('Synthetic loopback phases:', exchanges.length ? exchanges.join(' | ') : '(no matching requests)');
+    throw new Error('Installed Orla UI smoke failed: ' + (signal ?? status));
+  }
 } finally {
   server.closeAllConnections();
   server.close();
