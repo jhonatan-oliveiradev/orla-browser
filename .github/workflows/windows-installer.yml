@@ -103,6 +103,16 @@ jobs:
           & ./scripts/check-windows-signature.ps1 -Path $appPath @signArgs
           node scripts/smoke-installed-windows.mjs $appPath
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Validate unsigned MSIX packaging with a synthetic identity
+        if: success() && needs.native-webview2.result == 'success' && (github.event_name == 'workflow_dispatch' || (github.event.pull_request.head.repo.full_name == github.repository && contains(github.event.pull_request.labels.*.name, 'windows-preview')))
+        shell: pwsh
+        run: |
+          ./scripts/package-windows-msix.ps1 `
+            -Executable 'src-tauri/target/x86_64-pc-windows-msvc/release/orla-browser.exe' `
+            -Icon 'src-tauri/icons/icon.png' `
+            -IdentityName 'OrlaBrowser.InternalQA' -Publisher 'CN=Orla Internal QA' `
+            -PublisherDisplayName 'Orla Internal QA' -PackageVersion '1.0.0.0' `
+            -Output (Join-Path $env:RUNNER_TEMP 'orla-internal-qa.msix')
       - name: Record installer checksum
         if: success() && needs.native-webview2.result == 'success' && (github.event_name == 'workflow_dispatch' || (github.event.pull_request.head.repo.full_name == github.repository && contains(github.event.pull_request.labels.*.name, 'windows-preview')))
         shell: pwsh

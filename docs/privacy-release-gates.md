@@ -40,3 +40,13 @@ without a verified signature remains a preview, even if these tests pass.
 - **Controlled pilot:** prepare an MSIX and certify it with the first Store submission set to [Private audience](https://learn.microsoft.com/windows/apps/publish/publish-your-app/msix/visibility-options). Only approved tester accounts should be admitted. Store signing happens after certification; it does not sign the standalone installer. No public visibility, automatic conversion, or Store submission without the owner's approval.
 - **Direct Windows installer:** connect a trusted code-signing provider under the approved publisher identity, sign both the bundled executable and the final installer with a timestamp, and verify the installed executable and uninstaller where applicable. Keep signer credentials outside pull-request jobs. Verify the exact signed artifacts on a clean Windows client with Smart App Control enabled before sharing them.
 - **Browser security stays separate:** verify private data boundaries, site-to-app isolation, signed updates and the real sign-in/credential-manager flows with disposable accounts. Store signing and successful synthetic tests are not substitutes for security review.
+
+### MSIX packaging verification
+The Windows validation workflow packs and unpacks an **unsigned** MSIX with a
+synthetic identity and checks the exact executable hash. It neither installs nor
+uploads the MSIX. For a Store candidate, run `scripts/package-windows-msix.ps1`
+with the reserved Partner Center product's exact Identity Name, Publisher and
+Publisher Display Name, plus an increasing four-part version ending in `0`.
+Never submit the synthetic package or use another application's identity.
+The Store path does not use the NSIS bootstrapper; validate WebView2 availability,
+launch, signed updates and profile behavior on clean supported Windows clients.
