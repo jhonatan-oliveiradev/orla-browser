@@ -3,10 +3,10 @@ use std::{cell::{Cell, RefCell}, rc::Rc, time::{Duration, Instant}};
 use serde_json::{json, Value};
 use tauri::{async_runtime::channel, AppHandle, Emitter, Manager, Webview};
 use webview2_com::{
-    Microsoft::Web::WebView2::Win32::ICoreWebView2, take_pwstr,
+    Microsoft::Web::WebView2::Win32::{ICoreWebView2, ICoreWebView2_13}, take_pwstr,
     CallDevToolsProtocolMethodCompletedHandler, DevToolsProtocolEventReceivedEventHandler,
 };
-use windows_core::HSTRING;
+use windows_core::{Interface, HSTRING, PWSTR};
 
 use crate::{as_message, tab_label, ui_only, website, SHELL};
 
@@ -142,6 +142,35 @@ async fn query(view: &Webview, id: u32, method: &'static str, params: Value, cap
     receiver.recv().await.ok_or_else(|| "A aba foi fechada durante a inspeção.".to_string())?
 }
 
+// Open the engine's own inspector through the trusted shell. Leave the
+// built-in shortcut and context-menu setting disabled, and do not expose
+// any additional protocol commands or a remote debugging endpoint.
+async fn open_full_devtools(view: &Webview) -> Result<Value, String> {
+    let (send, mut receive) = channel(1);
+    view.with_webview(move |native| {
+        let opened = (|| unsafe {
+            let core = native.controller().CoreWebView2()?;
+            let mut in_private = Default::default();
+            core.cast::<ICoreWebView2_13>()?.Profile()?.IsInPrivateModeEnabled(&mut in_private)?;
+            let mut source = PWSTR::null();
+            core.Source(&mut source)?;
+            let source = take_pwstr(source);
+            if in_private.as_bool() || !tauri::Url::parse(&source).is_ok_and(|url| website(&url)) {
+                return Ok::<_, windows_core::Error>(false);
+            }
+            core.OpenDevToolsWindow()?;
+            Ok(true)
+        })();
+        let result = match opened {
+            Ok(true) => Ok(Value::Null),
+            Ok(false) => Err("DevTools completo só está disponível em páginas HTTP(S) de abas normais.".into()),
+            Err(error) => Err(error.to_string()),
+        };
+        let _ = send.try_send(result);
+    }).map_err(as_message)?;
+    receive.recv().await.ok_or_else(|| "A aba foi fechada antes de abrir o DevTools completo.".to_string())?
+}
+
 #[tauri::command]
 pub async fn devtools_action(
     caller: Webview, app: AppHandle, id: u32, action: String, node_id: Option<u32>, expression: Option<String>,
@@ -154,6 +183,7 @@ pub async fn devtools_action(
         return Err("Abra uma página HTTP ou HTTPS para inspecionar.".into());
     }
     match action.as_str() {
+        "open-full" => open_full_devtools(&view).await,
         "start" => {
             query(&view, id, "DOM.enable", json!({}), Some(true)).await?;
             for method in ["CSS.enable", "Runtime.enable", "Log.enable", "Network.enable"] {

@@ -633,6 +633,12 @@
       await until('O par restaurado não foi persistido antes de encerrar.', persistedPair);
     }
     if (get('#widget-notes').value !== 'Nota de teste do Orla') throw new Error('A nota do espaço ficou indisponível.');
+    if (phase === 'verify') {
+      if (get('#devtools-panel').hidden) click('#devtools-toggle');
+      await until('Não foi possível abrir o DevTools completo na aba web ativa.', () => !get('#devtools-open-full').disabled);
+      click('#devtools-open-full');
+      await until('O WebView2 não aceitou abrir sua janela de DevTools.', () => contains('#devtools-status', 'DevTools completo solicitado'));
+    }
     window.orlaSmokeResult = 'ok';
   } catch (error) {
     window.orlaSmokeResult = String(error.stack ?? error) + '\nInterface: ' + browserState();

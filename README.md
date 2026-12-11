@@ -55,6 +55,8 @@ No GitHub Actions, o workflow **Windows validation** executa os testes JavaScrip
 
 ### DevTools e ações da página
 
+- **DevTools completo** abre a janela de desenvolvimento do Microsoft Edge WebView2 para a aba HTTP(S) ativa. O painel de inspeção rápido do Orla continua disponível em **F12**. Este botão não está disponível na janela privada nem para páginas internas.
+
 - Em **DevTools → Posição**, encaixe o painel embaixo, à esquerda ou à direita. Arraste o divisor ou use as setas com o foco nele. O Orla lembra a posição e o tamanho.
 - **Elementos** destaca o nó na página ao apontar ou focar na árvore. O painel de estilos alterna entre valores computados e regras CSS que correspondem ao nó.
 - **Console** filtra texto e nível. Use as setas para percorrer as expressões enviadas na aba em inspeção. **Rede** mostra estados e permite abrir os detalhes de cada requisição, incluindo protocolo, duração e bytes quando disponíveis.

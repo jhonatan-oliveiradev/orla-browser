@@ -692,6 +692,14 @@ dialog :is(input, select, button):focus-visible, #find-bar :is(input, button):fo
 .devtools-header { min-width: 0; flex-wrap: wrap; }
 #devtools-heading { margin-right: 2px; }
 #devtools-position { margin-left: auto; }
+#devtools-open-full {
+  min-height: 27px; padding-inline: 8px; font: inherit; font-size: 11px;
+  background: var(--graphite); border: 1px solid var(--chrome-line); border-radius: 5px;
+  color: var(--text);
+}
+#devtools-open-full:disabled { opacity: .55; cursor: default; }
+#devtools-open-full:not(:disabled):hover { border-color: var(--accent); }
+
 #devtools-close { margin-left: 0; }
 .devtools :is(select, input) { color: var(--text); }
 .devtools select {
