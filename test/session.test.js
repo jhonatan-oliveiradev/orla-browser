@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { readSession, websiteAddress } from '../ui/session.js';
+import { readSavedProject, readSession, websiteAddress } from '../ui/session.js';
 
 test('starts with one blank tab and the original favorites when storage is unavailable', () => {
   for (const value of [null, '{', '{}', '{"tabs":[]}']) {
@@ -152,4 +152,40 @@ test('preserves recently closed pages and sanitizes appearance settings', () => 
   assert.deepEqual(state.workspaces[0].recentlyClosed, [{ url: 'https://example.com/', pinned: true, title: '' }]);
   assert.deepEqual(state.appearance, { theme: 'oceano', accent: '#87cc99', density: 'compact', surface: 'solid', motion: true });
   assert.equal(readSession('{"appearance":{"accent":"white"}}').appearance.accent, undefined);
+});
+
+test('restores a valid split pair, isolated profile, reading list and bookmark paths', () => {
+  const profile = 'a'.repeat(32);
+  const session = readSession(JSON.stringify({
+    workspaces: [{
+      id: 1, tabs: ['https://example.com', 'https://example.org'], split: { left: 0, right: 1, ratio: 1 },
+      profile, reading: [{ url: 'https://example.com' }, { url: 'javascript:1' }, { url: 'https://example.com' }],
+    }],
+    favorites: [{ url: 'https://example.com', title: 'Exemplo', folder: ['Projeto', 'Documentos'] }],
+    folders: [['Outra pasta']],
+  }));
+  assert.deepEqual(session.workspaces[0].split, { left: 0, right: 1, ratio: .72 });
+  assert.equal(session.workspaces[0].profile, profile);
+  assert.deepEqual(session.workspaces[0].reading, [{ url: 'https://example.com/', title: 'example.com' }]);
+  assert.deepEqual(session.favoriteFolders.get('https://example.com/'), ['Projeto', 'Documentos']);
+  assert.deepEqual(session.folders, [['Outra pasta']]);
+});
+
+test('drops invalid split positions and profile directory names', () => {
+  const session = readSession(JSON.stringify({
+    workspaces: [{ id: 1, tabs: ['https://example.com', ''], split: { left: 0, right: 1 }, profile: '../Sites' }],
+    favorites: {},
+  }));
+  assert.equal(session.workspaces[0].split, undefined);
+  assert.equal(session.workspaces[0].profile, undefined);
+  assert.equal(session.favoriteFolders.size, 0);
+});
+
+test('restores captures with safe links and includes them in exported project snapshots', () => {
+  const id = 'acb31a51-2be8-4a37-aeae-a6d083c90445';
+  const clip = { id, url: 'https://example.com/', title: 'Referência', text: '  Trecho  ', note: 'Nota' };
+  const raw = { workspaces: [{ id: 0, clips: [clip, clip, { ...clip, url: 'javascript:alert(1)' }] }] };
+  const restored = readSession(JSON.stringify(raw)).workspaces[0].clips;
+  assert.deepEqual(restored, [{ ...clip, text: 'Trecho' }]);
+  assert.deepEqual(readSavedProject({ name: 'Pesquisa', savedAt: 1, clips: restored }).clips, restored);
 });

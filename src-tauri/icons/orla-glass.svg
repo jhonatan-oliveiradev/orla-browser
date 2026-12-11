@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <title>Orla Browser</title>
+  <defs>
+    <linearGradient id="tile" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop stop-color="#20323a"/>
+      <stop offset="1" stop-color="#071016"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="0%" y1="0%" x2="76%" y2="100%">
+      <stop stop-color="#eeffff"/>
+      <stop offset=".33" stop-color="#9bcedb"/>
+      <stop offset=".55" stop-color="#537e8f"/>
+      <stop offset=".77" stop-color="#8ecad8"/>
+      <stop offset="1" stop-color="#d9f6fc"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop stop-color="#eeffff"/>
+      <stop offset=".64" stop-color="#507f8d"/>
+      <stop offset="1" stop-color="#c1eff8"/>
+    </linearGradient>
+    <linearGradient id="capsule-glass" x1="10%" y1="0%" x2="72%" y2="100%">
+      <stop stop-color="#edffff"/>
+      <stop offset=".38" stop-color="#a1d4de"/>
+      <stop offset=".55" stop-color="#568295"/>
+      <stop offset="1" stop-color="#d9f6fc"/>
+    </linearGradient>
+    <path id="outer-ring" d="M199.5 87.5 A82.5 82.5 0 1 0 199.5 168.5"/>
+    <path id="inner-ring" d="M168.5 104.5 A46.5 46.5 0 1 0 168.5 151.5"/>
+  </defs>
+  <rect x="2" y="2" width="252" height="252" rx="48" fill="url(#tile)" stroke="#42616e" stroke-width="3"/>
+  <g fill="none" stroke-linecap="round">
+    <g stroke="url(#rim)" stroke-width="19">
+      <use href="#outer-ring"/>
+      <use href="#inner-ring"/>
+    </g>
+    <g stroke="url(#glass)" stroke-width="16">
+      <use href="#outer-ring"/>
+      <use href="#inner-ring"/>
+    </g>
+  </g>
+  <rect x="202" y="120" width="38" height="16" rx="8" fill="url(#capsule-glass)" stroke="url(#rim)" stroke-width="1.5"/>
+</svg>

@@ -5,6 +5,11 @@ on:
     branches: [main]
     types: [opened, reopened, synchronize, labeled]
   workflow_dispatch:
+    inputs:
+      require_signed:
+        description: Require Authenticode from the approved Orla publisher
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -14,7 +19,40 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # A fresh runner verifies the debug-only extension and privacy fixtures.
+  native-webview2:
+    if: github.event_name == 'workflow_dispatch' || (github.event.pull_request.head.repo.full_name == github.repository && contains(github.event.pull_request.labels.*.name, 'windows-preview'))
+    runs-on: windows-2025
+    timeout-minutes: 30
+    env:
+      RUSTUP_TOOLCHAIN: stable
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Prepare Rust target
+        run: rustup target add x86_64-pc-windows-msvc
+      # Direct Cargo builds do not run Tauri's beforeBuildCommand.
+      - name: Prepare bundled frontend assets
+        run: npm run prepare:ui
+      - name: Exercise native WebView2 flows
+        run: |
+          cargo build --locked --manifest-path src-tauri/Cargo.toml --target x86_64-pc-windows-msvc --features windows-smoke,tauri/custom-protocol
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node scripts/smoke-windows.mjs src-tauri/target/x86_64-pc-windows-msvc/debug/orla-browser.exe
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
   windows-x64:
+    needs: native-webview2
+    # Run installed QA even if native fixture checks failed or were skipped.
+    # Sequencing the jobs lets the artifact upload use both results without staging an unverified installer.
+    if: ${{ !cancelled() }}
     runs-on: windows-2025
     timeout-minutes: 30
     env:
@@ -37,17 +75,24 @@ jobs:
         if: github.event_name == 'pull_request'
         run: cargo check --locked --manifest-path src-tauri/Cargo.toml --target x86_64-pc-windows-msvc
       - name: Build installer
+        id: build-installer
         if: github.event_name == 'workflow_dispatch' || (github.event.pull_request.head.repo.full_name == github.repository && contains(github.event.pull_request.labels.*.name, 'windows-preview'))
         run: npm run build:installer
-      - name: Install and launch Orla
+      - name: Verify signature and exercise the installed Orla
         if: github.event_name == 'workflow_dispatch' || (github.event.pull_request.head.repo.full_name == github.repository && contains(github.event.pull_request.labels.*.name, 'windows-preview'))
         shell: pwsh
+        env:
+          ORLA_REQUIRE_SIGNED: ${{ inputs.require_signed }}
+          ORLA_EXPECTED_PUBLISHER: ${{ vars.ORLA_WINDOWS_PUBLISHER }}
         run: |
           $bundleDir = 'src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis'
           $installers = @(Get-ChildItem -Path $bundleDir -Filter '*-setup.exe' -File)
           if ($installers.Count -ne 1) {
             throw "Expected one Windows installer, found $($installers.Count)."
           }
+
+          $signArgs = @{ ExpectedPublisher = $env:ORLA_EXPECTED_PUBLISHER; RequireSigned = ($env:ORLA_REQUIRE_SIGNED -eq 'true') }
+          & ./scripts/check-windows-signature.ps1 -Path $installers[0].FullName @signArgs
 
           $installDir = Join-Path $env:RUNNER_TEMP 'Orla Browser smoke'
           $setup = Start-Process -FilePath $installers[0].FullName -ArgumentList "/S /D=$installDir" -Wait -PassThru
@@ -56,31 +101,36 @@ jobs:
           }
 
           $appPath = Join-Path $installDir 'orla-browser.exe'
-          $app = Start-Process -FilePath $appPath -PassThru
-          try {
-            $deadline = [DateTime]::UtcNow.AddSeconds(30)
-            do {
-              $app.Refresh()
-              if ($app.HasExited) { throw "Orla exited on startup with code $($app.ExitCode)." }
-              if ($app.MainWindowTitle -like '*Orla Browser*') { return }
-              Start-Sleep -Seconds 1
-            } while ([DateTime]::UtcNow -lt $deadline)
-            throw 'Orla Browser window did not open within 30 seconds.'
-          } finally {
-            if (!$app.HasExited) { Stop-Process -Id $app.Id }
-          }
+          & ./scripts/check-windows-signature.ps1 -Path $appPath @signArgs
+          node scripts/smoke-installed-windows.mjs $appPath
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      # Packing here is structural QA only. Observe its result even if UI QA fails.
+      - name: Validate unsigned MSIX packaging with a synthetic identity
+        if: ${{ !cancelled() && steps.build-installer.outcome == 'success' }}
+        shell: pwsh
+        run: |
+          ./scripts/package-windows-msix.ps1 `
+            -Executable 'src-tauri/target/x86_64-pc-windows-msvc/release/orla-browser.exe' `
+            -Icon 'src-tauri/icons/icon.png' `
+            -IdentityName 'OrlaBrowser.InternalQA' -Publisher 'CN=Orla Internal QA' `
+            -PublisherDisplayName 'Orla Internal QA' -PackageVersion '1.0.0.0' `
+            -Output (Join-Path $env:RUNNER_TEMP 'orla-internal-qa.msix')
+      - name: Record installer checksum
+        if: success() && needs.native-webview2.result == 'success' && (github.event_name == 'workflow_dispatch' || (github.event.pull_request.head.repo.full_name == github.repository && contains(github.event.pull_request.labels.*.name, 'windows-preview')))
+        shell: pwsh
+        run: |
+          $bundleDir = 'src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis'
+          $setup = @(Get-ChildItem -Path $bundleDir -Filter '*-setup.exe' -File)
+          if ($setup.Count -ne 1) { throw 'Expected exactly one validated installer.' }
+          $hash = (Get-FileHash -LiteralPath $setup[0].FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  $($setup[0].Name)" | Set-Content -Path (Join-Path $bundleDir 'SHA256SUMS.txt') -Encoding ascii
       - name: Upload preview installer
-        if: github.event_name == 'workflow_dispatch' || (github.event.pull_request.head.repo.full_name == github.repository && contains(github.event.pull_request.labels.*.name, 'windows-preview'))
+        if: success() && needs.native-webview2.result == 'success' && (github.event_name == 'workflow_dispatch' || (github.event.pull_request.head.repo.full_name == github.repository && contains(github.event.pull_request.labels.*.name, 'windows-preview')))
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: orla-browser-windows-x64
-          path: src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/*-setup.exe
+          path: |
+            src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/*-setup.exe
+            src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 7
-      - name: Exercise native WebView2 flows
-        if: github.event_name == 'workflow_dispatch' || (github.event.pull_request.head.repo.full_name == github.repository && contains(github.event.pull_request.labels.*.name, 'windows-preview'))
-        run: |
-          cargo build --locked --manifest-path src-tauri/Cargo.toml --target x86_64-pc-windows-msvc --features windows-smoke,tauri/custom-protocol
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          node scripts/smoke-windows.mjs src-tauri/target/x86_64-pc-windows-msvc/debug/orla-browser.exe
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

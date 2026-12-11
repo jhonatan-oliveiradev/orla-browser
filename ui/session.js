@@ -1,3 +1,6 @@
+import { isSearchEngine } from './address.js';
+import { readClips } from './clips.js';
+import { readSplit } from './split.js';
 import { readAppearance } from './appearance.js';
 import { sidebarWidth } from './sidebar.js';
 
@@ -23,6 +26,15 @@ export function websiteAddress(value) {
   }
 }
 
+export function normalizeBookmarkFolder(value) {
+  if (!Array.isArray(value)) return [];
+  return value.slice(0, 24).flatMap((name) => {
+    if (typeof name !== 'string') return [];
+    const label = Array.from(name.trim().replace(/\s+/g, ' ')).slice(0, 80).join('');
+    return label ? [label] : [];
+  });
+}
+
 export function workspaceName(value) {
   return typeof value === 'string' ? Array.from(value.trim().replace(/\s+/g, ' ')).slice(0, 40).join('').trimEnd() : '';
 }
@@ -45,7 +57,23 @@ function readTabGroup(value) {
   const queries = Array.isArray(value?.queries)
     ? tabs.map((url, index) => url ? '' : searchQuery(value.queries[index]))
     : tabs.map(() => '');
-  return { tabs, queries, activeIndex, pinnedIndices };
+  const split = readSplit(value?.split, tabs);
+  return { tabs, queries, activeIndex, pinnedIndices, ...(split ? { split } : {}) };
+}
+
+export function readProfile(value) {
+  return typeof value === 'string' && /^[a-f0-9]{32}$/.test(value) ? value : null;
+}
+
+export function readReadingList(value) {
+  if (!Array.isArray(value)) return [];
+  const seen = new Set();
+  return value.slice(0, 100).flatMap((item) => {
+    const url = websiteAddress(item?.url);
+    if (!url || seen.has(url)) return [];
+    seen.add(url);
+    return [{ url, title: typeof item.title === 'string' && item.title.trim() ? item.title.slice(0, 160) : new URL(url).hostname }];
+  });
 }
 
 export function workspaceNotes(value) {
@@ -56,8 +84,9 @@ export function readSavedProject(value) {
   const name = workspaceName(value?.name);
   if (!name || !Number.isSafeInteger(value.savedAt) || value.savedAt < 1 || value.savedAt > 8_640_000_000_000_000) return null;
   const group = readTabGroup(value);
-  if (!group.tabs.some(Boolean) && !group.queries.some(Boolean) && !workspaceNotes(value.notes).trim()) return null;
-  return { name, savedAt: value.savedAt, notes: workspaceNotes(value.notes), ...group, pinnedIndices: [...group.pinnedIndices] };
+  const clips = readClips(value.clips);
+  if (!clips.length && !group.tabs.some(Boolean) && !group.queries.some(Boolean) && !workspaceNotes(value.notes).trim()) return null;
+  return { name, savedAt: value.savedAt, notes: workspaceNotes(value.notes), ...(clips.length ? { clips } : {}), ...group, pinnedIndices: [...group.pinnedIndices] };
 }
 
 function parseSnapshot(serialized) {
@@ -102,6 +131,9 @@ export function readSession(serialized, legacyNote, backup) {
             return url ? [{ url, pinned: item.pinned === true, title: typeof item.title === 'string' ? item.title.slice(0, 160) : '' }] : [];
           }),
         } : {}),
+        ...(readProfile(entry.profile) ? { profile: readProfile(entry.profile) } : {}),
+        ...(Array.isArray(entry.reading) ? { reading: readReadingList(entry.reading) } : {}),
+        ...(Array.isArray(entry.clips) ? { clips: readClips(entry.clips) } : {}),
         ...readTabGroup(entry),
       });
     }
@@ -116,17 +148,22 @@ export function readSession(serialized, legacyNote, backup) {
   const activeWorkspaceId = ids.has(saved?.activeWorkspaceId) ? saved.activeWorkspaceId : workspaces[0].id;
 
   const favorites = new Map();
+  const favoriteFolders = new Map();
   for (const item of Array.isArray(saved?.favorites) ? saved.favorites : initialFavorites) {
     const url = websiteAddress(item?.url);
     if (!url || favorites.has(url)) continue;
     const title = typeof item.title === 'string' ? item.title.trim().slice(0, 100) : '';
     favorites.set(url, title || new URL(url).hostname);
+    const folder = normalizeBookmarkFolder(item?.folder);
+    if (folder.length) favoriteFolders.set(url, folder);
   }
+  const folders = (Array.isArray(saved?.folders) ? saved.folders : []).slice(0, 300).map(normalizeBookmarkFolder).filter((path) => path.length);
   const sidebar = {
     width: sidebarWidth(saved?.sidebar?.width),
     collapsed: saved?.sidebar?.collapsed === true,
   };
   const appearance = readAppearance(saved?.appearance);
   const searchProvider = typeof saved?.searchProvider === 'string' ? saved.searchProvider.slice(0, 500) : '';
-  return { workspaces, activeWorkspaceId, notes, projects, favorites, sidebar, appearance, searchProvider, recovered: Boolean(recovered) };
+  const searchEngine = isSearchEngine(saved?.searchEngine) ? saved.searchEngine : 'orla';
+  return { workspaces, activeWorkspaceId, notes, projects, favorites, favoriteFolders, folders, sidebar, appearance, searchProvider, searchEngine, recovered: Boolean(recovered) };
 }

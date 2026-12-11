@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Orla Browser</title>
   <link rel="stylesheet" href="orla.css">
+  <link rel="stylesheet" href="orla-select.css">
+  <link rel="stylesheet" href="orla-dialogs.css">
   <script type="module" src="browser.js"></script>
 </head>
 <body>
@@ -20,22 +22,27 @@
       <input id="address" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="address-suggestions" aria-label="Pesquisar ou digitar endereço" placeholder="Pesquisar ou digitar URL" autocomplete="off" spellcheck="false">
       <kbd aria-hidden="true">Ctrl+L</kbd>
     </form>
-    <div class="toolbar-tools">
+    <button id="new-tab" class="icon" aria-label="Nova aba" title="Nova aba"><img src="assets/plus.svg" alt=""></button>
+    <div id="toolbar-tools" class="toolbar-tools">
+      <button id="quick-tabs-toggle" class="icon" type="button" aria-label="Encontrar abas, espaços e capturas" title="Encontrar abas, espaços e capturas (Ctrl+Shift+K)" data-static-icon="search"></button>
       <button id="page-options" class="icon" type="button" aria-label="Ações da página" title="Ações da página" aria-haspopup="dialog" aria-controls="page-dialog" disabled data-static-icon="more"></button>
       <button id="favorite-page" class="icon" aria-label="Favoritar página" aria-pressed="false" disabled></button>
-      <button id="new-tab" class="icon" aria-label="Nova aba" title="Nova aba"><img src="assets/plus.svg" alt=""></button>
+      <button id="private-window-toolbar" class="icon" type="button" aria-label="Abrir janela privada" title="Abrir janela privada (Ctrl+Shift+N)" aria-keyshortcuts="Control+Shift+N" data-static-icon="private"></button>
       <button id="appearance" class="icon" type="button" aria-label="Aparência" title="Aparência" aria-haspopup="dialog" aria-controls="appearance-dialog" data-static-icon="appearance"></button>
       <button id="downloads-toggle" class="icon" type="button" aria-label="Downloads" title="Downloads" aria-haspopup="dialog" aria-controls="downloads-dialog" data-static-icon="download"></button>
+      <button id="page-capture" class="icon" type="button" aria-label="Captura e conta-gotas" title="Captura e conta-gotas" aria-expanded="false" aria-controls="capture-actions" disabled data-static-icon="capture"></button>
       <button id="devtools-toggle" class="icon" type="button" aria-label="DevTools" title="DevTools (F12)" aria-expanded="false" aria-controls="devtools-panel" aria-keyshortcuts="F12 Control+Shift+I" data-static-icon="devtools"></button>
       <button id="extensions-toggle" class="icon" type="button" aria-label="Extensões" title="Extensões" aria-haspopup="dialog" aria-controls="extensions-dialog" data-static-icon="extensions"></button>
       <button id="agent" class="icon" type="button" aria-label="Agente" title="Agente" aria-haspopup="dialog" aria-controls="agent-dialog" data-static-icon="agent"></button>
     </div>
+    <button id="tools-toggle" class="icon" type="button" aria-label="Mais ferramentas" title="Mais ferramentas" aria-expanded="false" aria-controls="compact-tools" data-static-icon="more" hidden></button>
     <div class="window-drag-space" data-tauri-drag-region aria-hidden="true"></div>
     <div class="window-actions" aria-label="Controles da janela">
       <button class="icon" data-window-action="minimize" aria-label="Minimizar"><img src="assets/min.svg" alt=""></button>
       <button class="icon" data-window-action="maximize" aria-label="Maximizar janela" title="Maximizar janela" data-static-icon="maximize"></button>
       <button class="icon" data-window-action="close" aria-label="Fechar janela"><img src="assets/close.svg" alt=""></button>
     </div>
+    <div id="compact-tools" role="group" aria-label="Mais ferramentas" hidden></div>
   </header>
   <div class="browser-workspace">
     <aside id="tab-sidebar" class="tab-sidebar" aria-labelledby="tab-heading">
@@ -68,11 +75,25 @@
     </aside>
     <div id="site-stage" class="site-stage">
       <div class="stage-controls">
+        <div id="status" hidden><p id="status-message"></p><button id="status-dismiss" type="button">Dispensar</button></div>
         <ul id="address-suggestions" class="address-suggestions" role="listbox" aria-label="Sugestões locais" hidden></ul>
         <div id="session-recovery" class="session-recovery" hidden>
           <p role="status">Restauramos a última cópia disponível das suas abas e espaços.</p>
           <button id="session-recovery-dismiss" type="button">Dispensar</button>
         </div>
+        <div id="pomodoro-notice" class="pomodoro-notice" hidden>
+          <span id="pomodoro-notice-text" role="status"></span>
+          <button id="pomodoro-notice-open" type="button">Ver Pomodoro</button>
+          <button id="pomodoro-notice-dismiss" type="button">Dispensar</button>
+        </div>
+        <section id="capture-actions" class="capture-actions" aria-label="Ferramentas de captura" hidden>
+          <span>Capturar</span>
+          <button id="capture-viewport" type="button" data-capture-mode="viewport">Área visível</button>
+          <button id="capture-full" type="button" data-capture-mode="full">Página inteira</button>
+          <button id="capture-color" type="button" data-capture-mode="color">Conta-gotas</button>
+          <button id="capture-action-close" type="button" aria-label="Fechar ferramentas de captura">Fechar</button>
+          <p id="capture-status" role="status"></p>
+        </section>
         <form id="find-bar" role="search" aria-label="Buscar nesta página" hidden>
           <span data-static-icon="search" aria-hidden="true"></span>
           <input id="find-query" type="search" aria-label="Texto para localizar" placeholder="Buscar nesta página" maxlength="1024" autocomplete="off" spellcheck="false">
@@ -83,8 +104,15 @@
         </form>
       </div>
       <div id="site-viewport" class="site-viewport">
+        <section id="split-view" aria-label="Abas lado a lado" hidden>
+          <div class="split-pane"><button id="split-left-title" type="button"></button><div id="split-left"></div></div>
+          <div id="split-divider" role="separator" aria-orientation="vertical" aria-label="Largura do painel esquerdo" tabindex="0" aria-valuemin="28" aria-valuemax="72" aria-valuenow="50"></div>
+          <div class="split-pane"><div class="split-pane-heading"><button id="split-right-title" type="button"></button><button id="split-close" type="button" class="icon" aria-label="Encerrar tela dividida" data-static-icon="close"></button></div><div id="split-right"></div></div>
+        </section>
         <main id="home">
           <div class="home-art" aria-hidden="true">
+            <div class="home-glow home-glow-main"></div>
+            <div class="home-glow home-glow-edge"></div>
             <svg viewBox="0 0 567 670" preserveAspectRatio="none" focusable="false">
               <path class="art-band" d="M310 0H567L260 670H0L310 0Z"/>
               <path class="art-accent" d="M444 0H567L311 670H220L444 0Z"/>
@@ -97,19 +125,36 @@
             <button type="button" role="tab" id="home-resume-tab" aria-controls="home-resume" aria-selected="false" tabindex="-1">Retomar</button>
           </div>
           <section class="home-content" id="home-start" role="tabpanel" aria-labelledby="home-start-tab" tabindex="0">
+            <p class="home-kicker">ORLA <span aria-hidden="true">/</span> INÍCIO</p>
             <h1>Nova aba</h1>
             <form id="home-search-form" class="address featured">
               <img src="assets/search.svg" alt="">
               <input id="home-search" type="text" aria-label="Buscar na web" placeholder="Buscar na web" autocomplete="off" spellcheck="false">
               <button type="submit" aria-label="Pesquisar" title="Pesquisar" data-static-icon="forward"></button>
             </form>
+            <details class="start-guide" id="start-guide">
+              <summary>Primeiros passos</summary>
+              <p>Traga seus favoritos e escolha como navegar. O Orla só lê o arquivo que você selecionar e não importa senhas.</p>
+              <div class="start-guide-actions">
+                <button id="start-import" type="button" class="primary" aria-haspopup="dialog" aria-controls="bookmark-import-dialog">Importar favoritos</button>
+                <button id="quick-setup-open" type="button" aria-haspopup="dialog" aria-controls="quick-setup-dialog">Personalizar o Orla</button>
+              </div>
+            </details>
             <nav class="favorites" aria-label="Favoritos">
               <div class="collection-heading">
                 <p>Favoritos</p>
-                <button id="bookmarks-import" type="button">Importar HTML</button>
+                <button id="bookmarks-manage" type="button">Gerenciar</button>
+                <button id="bookmarks-import" type="button" aria-haspopup="dialog" aria-controls="bookmark-import-dialog">Importar favoritos</button>
               </div>
               <input id="bookmarks-file" type="file" accept=".html,.htm,text/html" hidden>
+              <details class="bookmark-profile-help">
+                <summary>Não encontrou a opção de exportar no Vivaldi?</summary>
+                <p>No Vivaldi, abra <code>vivaldi://about</code> e localize a pasta do perfil. No Explorador de Arquivos, copie só o arquivo <code>Bookmarks</code> para uma pasta sua e selecione a cópia aqui. O Orla só lê o arquivo que você escolher.</p>
+                <button id="bookmarks-import-profile" type="button" aria-haspopup="dialog" aria-controls="bookmark-import-dialog">Selecionar arquivo Bookmarks</button>
+                <input id="bookmarks-profile-file" type="file" hidden>
+              </details>
               <p id="bookmarks-status" class="collection-status" role="status"></p>
+              <button id="bookmarks-undo" type="button" hidden>Desfazer última importação</button>
               <div id="favorites-list"></div>
               <span id="favorites-empty" hidden>Use a estrela da barra para guardar uma página.</span>
             </nav>
@@ -119,14 +164,42 @@
             <div class="widget-grid">
               <section class="home-card clock-card" aria-labelledby="clock-title">
                 <h2 id="clock-title">Hora local</h2>
-                <time id="widget-clock"></time>
-                <p id="widget-date"></p>
+                <div class="clock-display">
+                  <time id="widget-clock"></time>
+                  <p id="widget-date"></p>
+                </div>
+                <p id="widget-zone" class="widget-foot"></p>
               </section>
               <section class="home-card notes-card" aria-labelledby="notes-title">
-                <h2 id="notes-title"><label for="widget-notes">Notas do espaço</label></h2>
-                <p id="notes-workspace"></p>
-                <textarea id="widget-notes" rows="5" maxlength="4000" placeholder="Escreva uma nota…" aria-describedby="notes-workspace notes-status"></textarea>
-                <p id="notes-status" role="status">Salvo neste dispositivo</p>
+                <div class="widget-heading">
+                  <h2 id="notes-title"><label for="widget-notes">Notas do espaço</label></h2>
+                  <p id="notes-workspace"></p>
+                </div>
+                <div class="notes-body">
+                  <textarea id="widget-notes" rows="5" maxlength="4000" placeholder="Escreva uma nota… aceita Markdown." aria-describedby="notes-workspace notes-status"></textarea>
+                  <div id="notes-preview" class="notes-preview" aria-label="Prévia Markdown da nota" tabindex="0" hidden></div>
+                </div>
+                <div class="notes-footer">
+                  <p id="notes-status" class="widget-foot" role="status">Salvo neste dispositivo</p>
+                  <button id="notes-preview-toggle" type="button" aria-controls="notes-preview" aria-pressed="false">Prévia Markdown</button>
+                </div>
+              </section>
+              <section id="pomodoro" class="home-card timer-card" aria-labelledby="pomodoro-title">
+                <div class="widget-heading">
+                  <h2 id="pomodoro-title" tabindex="-1">Pomodoro</h2>
+                  <div class="timer-modes" role="group" aria-label="Modo do Pomodoro">
+                    <button type="button" data-pomodoro-mode="focus" aria-pressed="true">Foco</button>
+                    <button type="button" data-pomodoro-mode="rest" aria-pressed="false">Pausa</button>
+                  </div>
+                </div>
+                <div class="timer-display">
+                  <p id="pomodoro-time" role="timer" aria-label="Tempo restante" aria-live="off">25:00</p>
+                  <p id="pomodoro-status" class="widget-foot" role="status"></p>
+                </div>
+                <div class="timer-actions">
+                  <button id="pomodoro-toggle" type="button">Iniciar</button>
+                  <button id="pomodoro-reset" type="button">Reiniciar</button>
+                </div>
               </section>
             </div>
           </section>
@@ -157,6 +230,16 @@
                 <ul class="resume-list" id="resume-closed"></ul>
               </section>
             </div>
+            <section class="home-card" aria-labelledby="clips-title">
+              <h2 id="clips-title">Capturas do espaço</h2>
+              <p id="clips-empty">Selecione um trecho de uma página e pressione Ctrl+Shift+Y para guardar.</p>
+              <ul id="clips-list" class="resume-list"></ul>
+            </section>
+            <section class="home-card" aria-labelledby="reading-list-title">
+              <h2 id="reading-list-title">Ler depois</h2>
+              <p id="reading-list-empty">Guarde páginas pelo menu de ações da página.</p>
+              <ul id="reading-list" class="resume-list"></ul>
+            </section>
             <section class="home-card history-card" aria-labelledby="history-title">
               <div class="history-heading">
                 <h2 id="history-title">Histórico</h2>
@@ -185,8 +268,12 @@
             </div>
             <canvas id="offline-game" width="576" height="224" tabindex="0" aria-label="Sinal de Volta" aria-describedby="offline-controls"></canvas>
             <div class="arcade-controls">
-              <button id="offline-play" type="button"><span id="offline-play-label">Jogar</span></button>
-              <p id="offline-controls">Use Espaço, ↑ ou toque no jogo para saltar.</p>
+              <div class="arcade-actions">
+                <button id="offline-play" type="button"><span id="offline-play-label">Jogar</span></button>
+                <button id="offline-jump" type="button" aria-keyshortcuts="ArrowUp">↑ Pular</button>
+                <button id="offline-duck" type="button" aria-keyshortcuts="ArrowDown S">↓ Agachar</button>
+              </div>
+              <p id="offline-controls">Espaço ou ↑ para pular. Segure ↓, S ou Agachar para passar sob o drone.</p>
             </div>
             <p id="offline-message" role="status"></p>
           </div>
@@ -217,11 +304,12 @@
             <button id="devtools-tab-console" type="button" role="tab" aria-selected="false" aria-controls="devtools-console" tabindex="-1" data-devtools-section="console">Console</button>
             <button id="devtools-tab-network" type="button" role="tab" aria-selected="false" aria-controls="devtools-network" tabindex="-1" data-devtools-section="network">Rede</button>
           </div>
-          <select id="devtools-position" aria-label="Posição da DevTools">
+          <select class="orla-select orla-select--compact" id="devtools-position" aria-label="Posição da DevTools">
             <option value="bottom">Embaixo</option>
             <option value="left">À esquerda</option>
             <option value="right">À direita</option>
           </select>
+          <button id="devtools-open-full" type="button" title="Abrir DevTools do WebView2 em outra janela" disabled>DevTools completo</button>
           <button id="devtools-close" class="icon" type="button" title="Fechar DevTools" aria-label="Fechar DevTools" data-static-icon="close"></button>
         </header>
         <p id="devtools-status" role="status"></p>
@@ -234,7 +322,7 @@
           </div>
           <div class="devtools-column">
             <div class="devtools-actions">
-              <select id="devtools-style-view" aria-label="Modo de estilos">
+              <select class="orla-select orla-select--compact" id="devtools-style-view" aria-label="Modo de estilos">
                 <option value="computed">Computados</option>
                 <option value="rules">Regras CSS</option>
               </select>
@@ -247,7 +335,7 @@
         </section>
         <section id="devtools-console" class="devtools-stream" role="tabpanel" aria-labelledby="devtools-tab-console" hidden>
           <div class="devtools-actions">
-            <select id="devtools-level" aria-label="Nível das mensagens">
+            <select class="orla-select orla-select--compact" id="devtools-level" aria-label="Nível das mensagens">
               <option value="all">Todos os níveis</option>
               <option value="error">Erros</option>
               <option value="warning">Avisos</option>
@@ -297,7 +385,55 @@
     <div data-resize="West"></div>
     <div data-resize="NorthWest"></div>
   </div>
-  <p id="status" role="status" hidden></p>
+  <p id="status-announcement" class="visually-hidden" role="status" aria-atomic="true"></p>
+  <dialog id="quick-setup-dialog" class="orla-settings-dialog" aria-labelledby="quick-setup-title" aria-describedby="quick-setup-description">
+    <header class="dialog-heading"><h2 id="quick-setup-title">Configuração rápida</h2></header>
+    <form id="quick-setup-form">
+      <div class="settings-scroll">
+        <p id="quick-setup-description">Escolha manualmente como quer usar o Orla. Seu navegador atual não será lido nem alterado.</p>
+        <fieldset class="settings-section">
+          <legend>Busca e aparência</legend>
+          <div class="quick-setup-fields">
+            <label>Busca padrão<select class="orla-select" name="searchEngine" required autofocus></select></label>
+            <label>Tema<select class="orla-select" name="theme" required></select></label>
+            <label>Densidade
+              <select class="orla-select" name="density"><option value="comfortable">Confortável</option><option value="compact">Compacta</option></select>
+            </label>
+          </div>
+        </fieldset>
+        <fieldset class="settings-section">
+          <legend>Barra lateral</legend>
+          <div class="quick-setup-fields">
+            <label>Exibição
+              <select class="orla-select" name="sidebarMode"><option value="expanded">Expandida</option><option value="collapsed">Recolhida</option></select>
+            </label>
+            <label>Largura expandida (px)<input name="width" type="number" step="1" required aria-describedby="quick-setup-width-hint"></label>
+          </div>
+          <p id="quick-setup-width-hint" class="settings-hint"></p>
+        </fieldset>
+        <section class="quick-setup-summary" aria-labelledby="quick-setup-summary-title">
+          <h3 id="quick-setup-summary-title">Prévia das preferências</h3>
+          <p id="quick-setup-preview"></p>
+        </section>
+        <p class="quick-setup-note">A prévia não altera suas preferências. Buscas externas enviam a consulta ao provedor escolhido só ao pesquisar.</p>
+        <p id="quick-setup-status" role="alert"></p>
+      </div>
+      <footer class="dialog-actions">
+        <button id="quick-setup-cancel" type="button">Cancelar</button>
+        <button type="submit">Aplicar preferências</button>
+      </footer>
+    </form>
+  </dialog>
+  <dialog id="bookmark-import-dialog" aria-labelledby="bookmarks-preview-title" aria-describedby="bookmarks-preview-summary">
+    <header class="dialog-heading"><h2 id="bookmarks-preview-title">Importar favoritos</h2></header>
+    <p id="bookmarks-preview-summary"></p>
+    <p id="bookmarks-preview-folders" hidden></p>
+    <p>O Orla lê apenas o arquivo HTML escolhido. Seu navegador atual permanece intacto. Senhas, histórico e configurações não são importados.</p>
+    <footer class="dialog-actions">
+      <button id="bookmarks-cancel" type="button" autofocus>Cancelar</button>
+      <button id="bookmarks-confirm" class="primary" type="button">Confirmar importação</button>
+    </footer>
+  </dialog>
   <dialog id="workspaces-dialog" aria-labelledby="workspaces-heading">
     <header class="workspaces-heading">
       <h2 id="workspaces-heading">Espaços de trabalho</h2>
@@ -310,7 +446,24 @@
         <input id="workspace-create-name" placeholder="Ex. Trabalho" maxlength="40" required autocomplete="off">
         <button type="submit">Criar</button>
       </div>
+      <label><input id="workspace-isolated" type="checkbox"> Usar perfil de navegação separado</label>
     </form>
+    <details id="workspace-link-panel" class="workspace-form">
+      <summary>Criar espaço a partir de links</summary>
+      <form aria-label="Criar espaço a partir de links">
+        <label for="workspace-link-name">Nome do novo espaço</label>
+        <input id="workspace-link-name" maxlength="40" required autocomplete="off" placeholder="Ex. Pesquisa">
+        <label for="workspace-link-input">Links (um HTTP ou HTTPS por linha)</label>
+        <textarea id="workspace-link-input" rows="4" required autocomplete="off" spellcheck="false" aria-describedby="workspace-link-hint" placeholder="https://exemplo.com/"></textarea>
+        <p id="workspace-link-hint">Até 100 linhas e 20.000 caracteres. Os links não são abertos durante a importação.</p>
+        <p id="workspace-link-preview" role="status" aria-atomic="true"></p>
+        <div class="dialog-actions">
+          <button id="workspace-link-review" type="submit">Revisar links</button>
+          <button id="workspace-link-confirm" type="button" class="primary" disabled>Criar espaço</button>
+        </div>
+      </form>
+    </details>
+    <button id="private-window" type="button">Nova janela privada</button>
     <form id="workspace-rename-form" class="workspace-form">
       <label for="workspace-rename-name">Nome do espaço atual</label>
       <div class="workspace-fields">
@@ -321,13 +474,13 @@
     <form id="workspace-move-form" class="workspace-form" hidden>
       <label for="workspace-move-target">Mover a aba atual para</label>
       <div class="workspace-fields">
-        <select id="workspace-move-target"></select>
+        <select class="orla-select" id="workspace-move-target"></select>
         <button type="submit">Mover</button>
       </div>
     </form>
     <button id="workspace-save-project" type="button" aria-haspopup="dialog" aria-controls="project-save-dialog">Salvar sessão</button>
     <button id="workspace-remove" type="button" aria-describedby="workspace-remove-hint">Excluir espaço atual</button>
-    <p id="workspace-remove-hint" hidden>Um espaço pode ser excluído quando estiver sem abas abertas e sem notas.</p>
+    <p id="workspace-remove-hint" hidden>Um espaço pode ser excluído quando estiver sem páginas abertas, notas, capturas ou itens de leitura.</p>
   </dialog>
   <dialog id="project-save-dialog" aria-labelledby="project-save-title">
     <h2 id="project-save-title">Salvar sessão</h2>
@@ -361,52 +514,150 @@
       <button type="button" data-dismiss>Cancelar</button>
     </form>
   </dialog>
-  <dialog id="appearance-dialog" aria-labelledby="appearance-heading">
+  <dialog id="appearance-dialog" class="orla-settings-dialog" aria-labelledby="appearance-heading" aria-describedby="appearance-description">
     <header class="dialog-heading">
       <h2 id="appearance-heading">Aparência</h2>
       <button class="icon" type="button" data-dismiss aria-label="Fechar aparência" data-static-icon="close"></button>
     </header>
-    <fieldset class="theme-options">
-      <legend>Paleta</legend>
-      <div class="theme-grid">
-        <label><input type="radio" name="theme" value="lima" checked><span class="theme-swatch" aria-hidden="true"></span>Lima</label>
-        <label><input type="radio" name="theme" value="lavanda"><span class="theme-swatch" aria-hidden="true"></span>Lavanda</label>
-        <label><input type="radio" name="theme" value="areia"><span class="theme-swatch" aria-hidden="true"></span>Areia</label>
-        <label><input type="radio" name="theme" value="oceano"><span class="theme-swatch" aria-hidden="true"></span>Oceano</label>
-        <label><input type="radio" name="theme" value="grafite"><span class="theme-swatch" aria-hidden="true"></span>Grafite</label>
+    <div class="settings-scroll">
+      <p id="appearance-description">As mudanças de aparência são aplicadas na hora.</p>
+      <fieldset class="theme-options settings-section">
+        <legend>Paleta</legend>
+        <div class="theme-grid">
+          <label><input type="radio" name="theme" value="lima" checked><span class="theme-swatch" aria-hidden="true"></span>Lima</label>
+          <label><input type="radio" name="theme" value="lavanda"><span class="theme-swatch" aria-hidden="true"></span>Lavanda</label>
+          <label><input type="radio" name="theme" value="areia"><span class="theme-swatch" aria-hidden="true"></span>Areia</label>
+          <label><input type="radio" name="theme" value="oceano"><span class="theme-swatch" aria-hidden="true"></span>Oceano</label>
+          <label><input type="radio" name="theme" value="grafite"><span class="theme-swatch" aria-hidden="true"></span>Grafite</label>
+        </div>
+      </fieldset>
+      <div class="setting-row">
+        <label for="appearance-accent">Cor de destaque</label>
+        <input id="appearance-accent" type="color" aria-describedby="appearance-accent-hint">
+        <button id="appearance-reset-accent" type="button">Restaurar cor</button>
       </div>
-    </fieldset>
-    <div class="setting-row">
-      <label for="appearance-accent">Cor de destaque</label>
-      <input id="appearance-accent" type="color" aria-describedby="appearance-accent-hint">
-      <button id="appearance-reset-accent" type="button">Restaurar cor</button>
+      <p id="appearance-accent-hint" class="collection-status" role="status"></p>
+      <fieldset class="settings-section appearance-interface">
+        <legend>Interface</legend>
+        <label class="setting-row"><span>Interface compacta</span><input id="appearance-compact" type="checkbox"></label>
+        <label class="setting-row"><span>Painéis opacos</span><input id="appearance-solid" type="checkbox"></label>
+        <label class="setting-row"><span>Animar fundo da Nova Aba</span><input id="appearance-motion" type="checkbox" checked></label>
+      </fieldset>
     </div>
-    <p id="appearance-accent-hint" class="collection-status" role="status"></p>
-    <label class="setting-row"><span>Interface compacta</span><input id="appearance-compact" type="checkbox"></label>
-    <label class="setting-row"><span>Painéis opacos</span><input id="appearance-solid" type="checkbox"></label>
-    <label class="setting-row"><span>Animar fundo da Nova Aba</span><input id="appearance-motion" type="checkbox" checked></label>
-    <footer class="dialog-actions"><button id="settings-search" type="button">Provedor de busca</button></footer>
+    <footer class="dialog-actions">
+      <button id="about-open" type="button" aria-haspopup="dialog" aria-controls="about-dialog">Sobre o Orla</button>
+      <button id="settings-search" type="button">Configurar SearXNG</button>
+      <button id="quick-setup-settings" type="button" aria-haspopup="dialog" aria-controls="quick-setup-dialog">Configuração rápida</button>
+      <button class="primary" type="button" data-dismiss>Concluir</button>
+    </footer>
   </dialog>
-  <dialog id="tab-dialog" aria-labelledby="tab-dialog-heading" aria-describedby="tab-dialog-title">
+  <dialog id="about-dialog" class="orla-settings-dialog" aria-labelledby="about-heading" aria-describedby="about-description">
+    <header class="dialog-heading">
+      <h2 id="about-heading">Sobre o Orla</h2>
+    </header>
+    <div class="settings-scroll">
+      <p id="about-description">A Microsoft Store verifica e instala as atualizações do Orla. Se houver uma versão disponível para sua conta, você verá a opção Atualizar na Store.</p>
+      <p id="about-update-status" role="status" aria-atomic="true"></p>
+    </div>
+    <footer class="dialog-actions">
+      <button type="button" data-dismiss>Fechar</button>
+      <button id="about-check-updates" type="button" class="primary">Verificar atualizações</button>
+    </footer>
+  </dialog>
+  <dialog id="quick-tabs" aria-labelledby="quick-tabs-title">
+    <header class="dialog-heading"><h2 id="quick-tabs-title">Encontrar abas, espaços e capturas</h2><button class="icon" type="button" data-dismiss aria-label="Fechar busca" data-static-icon="close"></button></header>
+    <input id="quick-tabs-query" type="search" autocomplete="off" placeholder="Título, endereço ou trecho" aria-label="Buscar abas, espaços e capturas" autofocus>
+    <ul id="quick-tabs-results"></ul><p id="quick-tabs-empty" role="status" hidden>Nenhum resultado.</p>
+  </dialog>
+  <dialog id="bookmarks-dialog" aria-labelledby="bookmarks-heading">
+    <header class="dialog-heading"><h2 id="bookmarks-heading">Favoritos</h2><button class="icon" type="button" data-dismiss aria-label="Fechar favoritos" data-static-icon="close"></button></header>
+    <div class="library-actions"><button id="bookmarks-new-folder" type="button">Nova pasta</button><button id="bookmarks-export" type="button">Exportar HTML</button></div>
+    <ul id="bookmarks-tree"></ul>
+    <form id="bookmark-editor" class="workspace-form" hidden>
+      <label for="bookmark-name">Nome</label><input id="bookmark-name" maxlength="100" required>
+      <label for="bookmark-parent">Pasta de destino</label><select class="orla-select" id="bookmark-parent"></select>
+      <div class="library-actions"><button type="submit" class="primary">Salvar</button><button id="bookmark-edit-cancel" type="button">Cancelar</button></div>
+    </form>
+    <p id="bookmark-editor-status" role="status"></p>
+  </dialog>
+  <dialog id="clip-dialog" aria-labelledby="clip-heading">
+    <header class="dialog-heading"><h2 id="clip-heading">Capturar página</h2><button class="icon" type="button" data-dismiss aria-label="Fechar captura" data-static-icon="close"></button></header>
+    <p id="clip-source"></p>
+    <form id="clip-form">
+      <label for="clip-text">Trecho</label><textarea id="clip-text" rows="5" maxlength="2000" placeholder="Opcional. A captura sempre guarda o link."></textarea>
+      <label for="clip-note">Sua nota</label><textarea id="clip-note" rows="3" maxlength="500" placeholder="Opcional" autofocus></textarea>
+      <p id="clip-status" role="status"></p>
+      <div class="library-actions">
+        <button type="submit" class="primary">Salvar captura</button><button type="button" id="clip-open-source" hidden>Abrir página</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="reader-dialog" aria-labelledby="reader-heading">
+    <header class="dialog-heading"><h2 id="reader-heading">Modo de leitura</h2><button class="icon" type="button" data-dismiss aria-label="Fechar leitura" data-static-icon="close"></button></header>
+    <div class="reader-controls">
+      <label>Fonte <select class="orla-select orla-select--compact" id="reader-font"><option value="serif">Serifada</option><option value="sans">Sem serifa</option></select></label>
+      <label>Tamanho <select class="orla-select orla-select--compact" id="reader-size"><option value="small">Menor</option><option selected value="normal">Normal</option><option value="large">Maior</option></select></label>
+      <label>Largura <select class="orla-select orla-select--compact" id="reader-width"><option value="narrow">Estreita</option><option selected value="normal">Normal</option><option value="wide">Ampla</option></select></label>
+    </div>
+    <p id="reader-status" role="status"></p><article id="reader-content"></article>
+  </dialog>
+  <dialog id="tab-dialog" class="orla-settings-dialog" aria-labelledby="tab-dialog-heading" aria-describedby="tab-dialog-title">
     <header class="dialog-heading">
       <h2 id="tab-dialog-heading">Ações da aba</h2>
       <button class="icon" type="button" data-dismiss aria-label="Fechar ações da aba" data-static-icon="close"></button>
     </header>
-    <p id="tab-dialog-title" class="tab-dialog-title"></p>
-    <div class="tab-dialog-actions">
-      <button type="button" id="tab-menu-pin">Fixar aba</button>
-      <button type="button" id="tab-menu-duplicate">Duplicar aba</button>
-      <button type="button" id="tab-menu-up">Mover para cima <kbd>Alt+↑</kbd></button>
-      <button type="button" id="tab-menu-down">Mover para baixo <kbd>Alt+↓</kbd></button>
-      <button type="button" id="tab-menu-close">Fechar aba</button>
-    </div>
-    <form id="tab-menu-move-form" class="workspace-form" hidden>
-      <label for="tab-menu-space">Mover para outro espaço</label>
-      <div class="workspace-fields">
-        <select id="tab-menu-space"></select>
-        <button class="primary" type="submit">Mover</button>
+    <div class="settings-scroll">
+      <p id="tab-dialog-title" class="tab-dialog-title"></p>
+      <div class="tab-dialog-actions" role="group" aria-labelledby="tab-menu-organize">
+        <h3 id="tab-menu-organize">Organizar</h3>
+        <button type="button" id="tab-menu-pin">Fixar aba</button>
+        <button type="button" id="tab-menu-split">Abrir lado a lado</button>
+        <button type="button" id="tab-menu-duplicate">Duplicar aba</button>
+        <button type="button" id="tab-menu-up">Mover para cima <kbd>Alt+↑</kbd></button>
+        <button type="button" id="tab-menu-down">Mover para baixo <kbd>Alt+↓</kbd></button>
       </div>
-    </form>
+      <form id="tab-menu-move-form" class="workspace-form" hidden>
+        <label for="tab-menu-space">Mover para outro espaço</label>
+        <div class="workspace-fields">
+          <select class="orla-select" id="tab-menu-space" aria-describedby="tab-menu-move-note"></select>
+          <button class="primary" type="submit">Mover</button>
+        </div>
+        <p id="tab-menu-move-note" role="status" class="settings-hint"></p>
+      </form>
+    </div>
+    <footer class="dialog-actions">
+      <button type="button" id="tab-menu-close" class="danger">Fechar aba</button>
+    </footer>
+  </dialog>
+  <dialog id="capture-dialog" aria-labelledby="capture-title">
+    <header class="dialog-heading">
+      <div><h2 id="capture-title">Captura</h2><p id="capture-size"></p></div>
+      <button type="button" class="icon" aria-label="Fechar captura" data-static-icon="close" data-dismiss></button>
+    </header>
+    <div class="capture-screen">
+      <img id="capture-preview" alt="Prévia PNG da página capturada" hidden>
+      <canvas id="capture-color-canvas" aria-label="Escolher um pixel na captura da aba" aria-describedby="capture-color-help" hidden></canvas>
+    </div>
+    <div id="capture-color-controls" class="capture-color-controls" hidden>
+      <span id="capture-color-swatch" aria-hidden="true"></span>
+      <label class="capture-format-label">Formato
+        <select class="orla-select orla-select--compact" id="capture-color-format">
+          <option value="hex">HEX</option>
+          <option value="rgb">RGB</option>
+          <option value="hsl">HSL</option>
+          <option value="oklch">OKLCH</option>
+        </select>
+      </label>
+      <output id="capture-color-value" aria-label="Cor em HEX">—</output>
+      <button id="capture-color-copy" type="button" class="primary" disabled>Copiar HEX</button>
+      <p id="capture-color-help">Clique para selecionar um pixel ou use as setas. Escolha o formato. Com foco na imagem, Enter copia o valor.</p>
+      <p id="capture-color-status" role="status"></p>
+    </div>
+    <footer class="capture-footer">
+      <button id="capture-save" type="button" class="primary">Baixar PNG</button>
+      <button id="capture-copy" type="button">Copiar imagem</button>
+      <p id="capture-dialog-status" role="status"></p>
+    </footer>
   </dialog>
   <dialog id="page-dialog" aria-labelledby="page-heading">
     <header class="dialog-heading">
@@ -419,6 +670,9 @@
       <button type="button" id="page-zoom-reset" title="Restaurar zoom (Ctrl+0)" aria-label="Restaurar zoom">100%</button>
       <button type="button" id="page-zoom-in" aria-label="Aumentar zoom" title="Ctrl++">+</button>
     </div>
+    <button type="button" id="page-reference">Capturar referência <kbd>Ctrl+Shift+Y</kbd></button>
+    <button type="button" id="page-reader">Modo de leitura</button>
+    <button type="button" id="page-reading-save">Salvar para ler depois</button>
     <button type="button" id="page-duplicate">Duplicar aba</button>
     <button type="button" id="page-copy">Copiar endereço</button>
     <p id="page-options-status" class="collection-status" role="status"></p>
