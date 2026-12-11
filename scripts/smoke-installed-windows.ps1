@@ -52,6 +52,22 @@ function Enter-Text($Window, [string]$Name, [string]$Text) {
   [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
 }
 
+function Enter-PrivateAddress($Window, [string]$Name, [string]$Address) {
+  # Use the accessible edit value rather than a sequence of typed characters.
+  # Enter still submits through the actual private toolbar, not through IPC.
+  $edit = [System.Windows.Automation.ControlType]::Edit
+  $control = Wait-For 'private address edit control' { Find-Control $Window $Name $edit }
+  Focus-Window $Window
+  $control.SetFocus()
+  $valuePattern = $control.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern)
+  $valuePattern.SetValue($Address)
+  $null = Wait-For 'private address readback' { $valuePattern.Current.Value -ceq $Address }
+  $control.SetFocus()
+  $null = Wait-For 'private address keyboard focus' { $control.Current.HasKeyboardFocus }
+  [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
+  Write-Output 'Installed executable: private address verified and submitted through the toolbar.'
+}
+
 function Click-Button($Window, [string]$Name) {
   $control = Wait-For $Name { Find-Control $Window $Name ([System.Windows.Automation.ControlType]::Button) }
   $button = $control.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern)
@@ -90,7 +106,7 @@ try {
     if ($app.HasExited) { throw "Orla exited after invoking the private window (code $($app.ExitCode))." }
     throw "The private-window toolbar button was invoked, but UI Automation did not see the native window: $($_.Exception.Message)"
   }
-  Enter-Text $private $address ($login + '/private-proof')
+  Enter-PrivateAddress $private $address ($login + '/private-proof')
   Confirm-Page $private $unauthorized
   Focus-Window $private
   [System.Windows.Forms.SendKeys]::SendWait('%{F4}')
