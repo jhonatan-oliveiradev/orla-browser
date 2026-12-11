@@ -101,13 +101,14 @@ pub async fn tab_preview(
     ui_only(&caller)?;
     let Some(view) = app.get_webview(&tab_label(id)) else { return Ok(()) };
     let url = view.url().map_err(as_message)?;
-    if !website(&url) || width < 2 || height < 2 { return Ok(()) }
-    let width = width.min(1440);
-    let height = height.min(900);
-    let scale = (360.0 / f64::from(width)).min(240.0 / f64::from(height)).min(1.0);
+    // Dimensions only bound the cost; never pass a clip to Chromium. A clipped
+    // capture can temporarily change renderer geometry while the panes resize.
+    if !website(&url) || width < 2 || height < 2 ||
+        u64::from(width) * u64::from(height) > 3_700_000 {
+        return Ok(());
+    }
     let options = serde_json::json!({
         "format": "jpeg", "quality": 68,
-        "clip": { "x": 0, "y": 0, "width": width, "height": height, "scale": scale },
         "captureBeyondViewport": false
     }).to_string();
     view.with_webview(move |platform| {

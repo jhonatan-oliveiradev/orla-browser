@@ -665,9 +665,11 @@ function queueTabPreview(button) {
   previewTarget = button;
   previewTimer = setTimeout(() => {
     renderTabPreview();
-    if (!tauri || !tab.loaded || !tab.ready || tab.failure || tab.thumbnail) return;
+    if (!tauri || !tab.loaded || !tab.ready || tab.failure || tab.thumbnail ||
+        presentedSplit() || activeWorkspace.activeId !== id) return;
     const { width, height } = stage.getBoundingClientRect();
-    invoke('tab_preview', { id, width: Math.round(width), height: Math.round(height) }).catch(() => {
+    const scale = window.devicePixelRatio || 1;
+    invoke('tab_preview', { id, width: Math.round(width * scale), height: Math.round(height * scale) }).catch(() => {
       // Metadata remains available if a page cannot be captured.
     });
   }, 350);
