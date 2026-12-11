@@ -34,3 +34,9 @@ a second step, private session separation and logout. It does not establish
 real identity provider or passkey compatibility. Record the exact installer
 SHA-256, Authenticode status, publisher and test output together. A build
 without a verified signature remains a preview, even if these tests pass.
+
+## Windows signing tracks
+
+- **Controlled pilot:** prepare an MSIX and certify it with the first Store submission set to [Private audience](https://learn.microsoft.com/windows/apps/publish/publish-your-app/msix/visibility-options). Only approved tester accounts should be admitted. Store signing happens after certification; it does not sign the standalone installer. No public visibility, automatic conversion, or Store submission without the owner's approval.
+- **Direct Windows installer:** connect a trusted code-signing provider under the approved publisher identity, sign both the bundled executable and the final installer with a timestamp, and verify the installed executable and uninstaller where applicable. Keep signer credentials outside pull-request jobs. Verify the exact signed artifacts on a clean Windows client with Smart App Control enabled before sharing them.
+- **Browser security stays separate:** verify private data boundaries, site-to-app isolation, signed updates and the real sign-in/credential-manager flows with disposable accounts. Store signing and successful synthetic tests are not substitutes for security review.

@@ -34,16 +34,26 @@ async fn verify_private(view: &Webview) -> CommandResult {
     let (send, mut receive) = channel(1);
     view.with_webview(move |native| {
         let result = (|| unsafe {
-            let profile = native.controller().CoreWebView2()?.cast::<ICoreWebView2_13>()?.Profile()?;
+            let core = native.controller().CoreWebView2()?;
+            let profile = core.cast::<ICoreWebView2_13>()?.Profile()?;
             let mut enabled = Default::default();
             profile.IsInPrivateModeEnabled(&mut enabled)?;
-            Ok::<_, windows_core::Error>(enabled.as_bool())
+            if !enabled.as_bool() {
+                return Ok::<_, windows_core::Error>(false);
+            }
+
+            // This is the remote page only, not the local private toolbar.
+            // Discard the view on initialization failure instead of loading a site.
+            let settings = core.Settings()?;
+            settings.SetAreHostObjectsAllowed(false)?;
+            settings.SetIsWebMessageEnabled(false)?;
+            Ok(true)
         })();
         let _ = send.try_send(result);
     }).map_err(as_message)?;
     match receive.recv().await {
         Some(Ok(true)) => Ok(()),
-        _ => Err("O runtime não confirmou o modo privado. Atualize o WebView2.".into()),
+        _ => Err("O runtime não confirmou o isolamento da página privada. Atualize o WebView2.".into()),
     }
 }
 
@@ -69,7 +79,10 @@ pub async fn private_page(
     if let Some(view) = existing {
         // Reusing a view must not bypass a first InPrivate verification still in flight.
         #[cfg(windows)]
-        verify_private(&view).await?;
+        if let Err(error) = verify_private(&view).await {
+            let _ = view.close();
+            return Err(error);
+        }
         return view.navigate(url).map_err(as_message);
     }
     let data = app.path().app_local_data_dir().map_err(as_message)?.join("Private");

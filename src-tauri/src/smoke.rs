@@ -84,6 +84,25 @@ fn evaluate(view: &Webview, script: impl Into<String>) -> Option<Value> {
     serde_json::from_str(&receive.recv_timeout(Duration::from_secs(2)).ok()?).ok()
 }
 
+fn check_private_webview_settings(view: &Webview) -> Result<(), String> {
+    let (send, receive) = mpsc::channel();
+    view.with_webview(move |native| {
+        let result = (|| unsafe {
+            let settings = native.controller().CoreWebView2()?.Settings()?;
+            let mut host_objects = Default::default();
+            let mut web_messages = Default::default();
+            settings.AreHostObjectsAllowed(&mut host_objects)?;
+            settings.IsWebMessageEnabled(&mut web_messages)?;
+            Ok::<_, windows_core::Error>(!host_objects.as_bool() && !web_messages.as_bool())
+        })();
+        let _ = send.send(result);
+    }).map_err(|error| error.to_string())?;
+    match receive.recv_timeout(Duration::from_secs(2)) {
+        Ok(Ok(true)) => Ok(()),
+        _ => Err("A página privada não confirmou o bloqueio de objetos e mensagens nativas.".into()),
+    }
+}
+
 fn check_private(app: &AppHandle, url: &str, seed_cookie: bool) -> Result<(), String> {
     let address = serde_json::to_string(url).map_err(|error| error.to_string())?;
     let launch = format!(r#"
@@ -111,6 +130,7 @@ fn check_private(app: &AppHandle, url: &str, seed_cookie: bool) -> Result<(), St
                     } : null
                 "#);
                 if let Some(value) = evidence.filter(Value::is_object) {
+                    check_private_webview_settings(&page)?;
                     if value["extensionScript"].as_bool() != Some(false) {
                         return Err("A extensão do perfil principal foi executada na janela privada.".into());
                     }
@@ -149,7 +169,7 @@ fn check_private_reuse(app: &AppHandle, url: &str) -> Result<(), String> {
     {
         return Err("A janela privada aberta não preservou sua sessão ao ser reutilizada.".into());
     }
-    Ok(())
+    check_private_webview_settings(&page)
 }
 
 fn close_private(app: &AppHandle) -> Result<(), String> {
