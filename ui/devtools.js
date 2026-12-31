@@ -3,6 +3,33 @@ import { initDevToolsDock } from './devtools-dock.js';
 const MAX_ENTRIES = 250;
 const MAX_NODES = 1500;
 
+export function bindFullDevTools(button, getPage, command, setStatus) {
+  let opening = false;
+  const update = () => { button.disabled = opening || !getPage(); };
+  button.addEventListener('click', async () => {
+    const selected = getPage();
+    if (opening || !selected) return;
+    opening = true;
+    update();
+    setStatus('');
+    const stillSelected = () => {
+      const current = getPage();
+      return current?.id === selected.id && current?.url === selected.url;
+    };
+    try {
+      await command(selected.id, 'open-full');
+      if (stillSelected()) setStatus('DevTools completo solicitado em outra janela.');
+    } catch (error) {
+      if (stillSelected()) setStatus(String(error?.message ?? error));
+    } finally {
+      opening = false;
+      update();
+    }
+  });
+  update();
+  return update;
+}
+
 export function initDevTools(invoke, onLayout) {
   const byId = (id) => document.getElementById(id);
   const dock = byId('devtools-panel');
@@ -57,8 +84,16 @@ export function initDevTools(invoke, onLayout) {
     status.textContent = text;
   }
 
+  const updateFullControl = bindFullDevTools(
+    byId('devtools-open-full'),
+    () => ready && target === page?.id ? page : null,
+    command,
+    setStatus,
+  );
+
   function updateControls() {
     for (const control of dock.querySelectorAll('[data-requires-devtools]')) control.disabled = !ready;
+    updateFullControl();
   }
 
   function renderNode(label, node) {

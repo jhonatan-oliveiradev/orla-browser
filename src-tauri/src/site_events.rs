@@ -5,8 +5,9 @@ use tauri::{async_runtime::channel, AppHandle, Emitter, Manager, Webview};
 use webview2_com::{
     Microsoft::Web::WebView2::Win32::*, take_pwstr, BytesReceivedChangedEventHandler,
     CallDevToolsProtocolMethodCompletedHandler, ExecuteScriptCompletedHandler,
-    DownloadStartingEventHandler, NavigationCompletedEventHandler, NavigationStartingEventHandler,
-    NewWindowRequestedEventHandler, StateChangedEventHandler,
+    DownloadStartingEventHandler, FaviconChangedEventHandler, GetFaviconCompletedHandler,
+    NavigationCompletedEventHandler, NavigationStartingEventHandler,
+    StateChangedEventHandler,
 };
 
 use crate::{as_message, ui_only, website, tab_label, CommandResult, SHELL};
@@ -56,6 +57,43 @@ fn read_metadata(core: &ICoreWebView2, id: String, app: AppHandle) {
     let _ = unsafe { core.ExecuteScript(&script, &callback) };
 }
 
+fn page_source(core: &ICoreWebView2) -> Option<String> {
+    let mut source = windows_core::PWSTR::null();
+    unsafe { core.Source(&mut source).ok()? };
+    Some(take_pwstr(source))
+}
+
+fn read_favicon(core: &ICoreWebView2, id: String, app: AppHandle) {
+    use windows_core::Interface;
+
+    let Some(url) = page_source(core) else { return };
+    if url.len() > 8192 || !tauri::Url::parse(&url).is_ok_and(|url| website(&url)) { return; }
+    let Ok(api) = core.cast::<ICoreWebView2_15>() else { return };
+    let view = core.clone();
+    let callback = GetFaviconCompletedHandler::create(Box::new(move |status, stream| {
+        status?;
+        let Some(stream) = stream else { return Ok(()) };
+        if page_source(&view).as_deref() != Some(url.as_str()) { return Ok(()); }
+        // One extra byte lets us reject an oversized icon without reading its remainder.
+        let mut png = Vec::with_capacity(4096);
+        let mut chunk = [0u8; 4096];
+        const MAX_ICON: usize = 16_000;
+        while png.len() <= MAX_ICON {
+            let limit = chunk.len().min(MAX_ICON + 1 - png.len());
+            let mut read = 0;
+            unsafe { stream.Read(chunk.as_mut_ptr().cast(), limit as u32, Some(&mut read)).ok()? };
+            if read == 0 { break; }
+            if read as usize > limit { return Ok(()); }
+            png.extend_from_slice(&chunk[..read as usize]);
+        }
+        if png.len() <= MAX_ICON && png.starts_with(b"\x89PNG\r\n\x1a\n") {
+            let _ = app.emit_to(SHELL, "orla-favicon", serde_json::json!({ "id": id, "url": url, "png": png }));
+        }
+        Ok(())
+    }));
+    let _ = unsafe { api.GetFavicon(COREWEBVIEW2_FAVICON_IMAGE_FORMAT_PNG, &callback) };
+}
+
 #[tauri::command]
 pub async fn tab_preview(
     caller: Webview, app: AppHandle, id: u32, width: u32, height: u32,
@@ -63,13 +101,14 @@ pub async fn tab_preview(
     ui_only(&caller)?;
     let Some(view) = app.get_webview(&tab_label(id)) else { return Ok(()) };
     let url = view.url().map_err(as_message)?;
-    if !website(&url) || width < 2 || height < 2 { return Ok(()) }
-    let width = width.min(1440);
-    let height = height.min(900);
-    let scale = (360.0 / f64::from(width)).min(240.0 / f64::from(height)).min(1.0);
+    // Dimensions only bound the cost; never pass a clip to Chromium. A clipped
+    // capture can temporarily change renderer geometry while the panes resize.
+    if !website(&url) || width < 2 || height < 2 ||
+        u64::from(width) * u64::from(height) > 3_700_000 {
+        return Ok(());
+    }
     let options = serde_json::json!({
         "format": "jpeg", "quality": 68,
-        "clip": { "x": 0, "y": 0, "width": width, "height": height, "scale": scale },
         "captureBeyondViewport": false
     }).to_string();
     view.with_webview(move |platform| {
@@ -141,6 +180,15 @@ fn register(core: &ICoreWebView2, app: AppHandle, id: String) -> windows_core::R
         eprintln!("Não foi possível registrar a captura do DevTools: {error}");
     }
     crate::find::register(core, &app, &id);
+    if let Ok(api) = core.cast::<ICoreWebView2_15>() {
+        let (app, id) = (app.clone(), id.clone());
+        let changed = FaviconChangedEventHandler::create(Box::new(move |sender, _| {
+            if let Some(core) = sender { read_favicon(&core, id.clone(), app.clone()); }
+            Ok(())
+        }));
+        let mut token = 0;
+        let _ = unsafe { api.add_FaviconChanged(&changed, &mut token) };
+    }
     let latest = Rc::new(RefCell::new((0u64, String::new())));
     let start = {
         let latest = latest.clone();
@@ -187,30 +235,15 @@ fn register(core: &ICoreWebView2, app: AppHandle, id: String) -> windows_core::R
             };
             let _ = app.emit_to(SHELL, "orla-location", Location { id: id.clone(), url, finished: true, failure });
             if failure.is_none() {
-                if let Some(core) = sender { read_metadata(&core, id.clone(), app.clone()); }
+                if let Some(core) = sender {
+                    read_metadata(&core, id.clone(), app.clone());
+                    read_favicon(&core, id.clone(), app.clone());
+                }
             }
             Ok(())
         }))
     };
-    let new_tab = {
-        let app = app.clone();
-        NewWindowRequestedEventHandler::create(Box::new(move |_, args| {
-            let Some(args) = args else { return Ok(()) };
-            let mut initiated = Default::default();
-            unsafe {
-                args.SetHandled(true)?;
-                args.IsUserInitiated(&mut initiated)?;
-            }
-            if !initiated.as_bool() { return Ok(()); }
-            let mut raw = Default::default();
-            unsafe { args.Uri(&mut raw)? };
-            let url = take_pwstr(raw);
-            if tauri::Url::parse(&url).is_ok_and(|url| website(&url)) {
-                let _ = app.emit_to(SHELL, "orla-new-tab", serde_json::json!({ "id": id, "url": url }));
-            }
-            Ok(())
-        }))
-    };
+    crate::popups::register(core, &app, &id)?;
     let downloads = DownloadStartingEventHandler::create(Box::new(move |_, args| {
         let Some(args) = args else { return Ok(()) };
         let operation = unsafe { args.DownloadOperation()? };
@@ -244,7 +277,6 @@ fn register(core: &ICoreWebView2, app: AppHandle, id: String) -> windows_core::R
     unsafe {
         core.add_NavigationStarting(&start, &mut token)?;
         core.add_NavigationCompleted(&end, &mut token)?;
-        core.add_NewWindowRequested(&new_tab, &mut token)?;
         core.cast::<ICoreWebView2_4>()?.add_DownloadStarting(&downloads, &mut token)?;
     }
     Ok(())

@@ -1,0 +1,136 @@
+/* NX UI Select visual contract, adapted to the native WebView2 shell.
+   Keep native form semantics, type-ahead, and the older runtime's picker. */
+select.orla-select {
+  --select-border: color-mix(in srgb, var(--text) 44%, var(--toolbar));
+  --select-border-active: color-mix(in srgb, var(--text) 65%, var(--accent));
+  --select-picker-surface: color-mix(in srgb, var(--graphite) 66%, var(--toolbar));
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  min-block-size: 38px;
+  padding: 7px 10px;
+  border: 1px solid var(--select-border);
+  border-radius: 7px;
+  background-color: var(--night);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+select.orla-select--compact {
+  min-block-size: 30px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+}
+select.orla-select:enabled:hover {
+  background-color: var(--toolbar);
+  border-color: var(--select-border-active);
+}
+select.orla-select:focus-visible {
+  outline: 2px solid var(--select-border-active);
+  outline-offset: 2px;
+}
+select.orla-select:disabled {
+  color: var(--muted);
+  background-color: var(--toolbar);
+  cursor: not-allowed;
+}
+select.orla-select[aria-invalid="true"] {
+  border-color: light-dark(#a12739, #ff9aa6);
+}
+.quick-setup-fields select.orla-select,
+#bookmark-editor select.orla-select {
+  inline-size: 100%;
+}
+
+@media (forced-colors: none) {
+  @supports (appearance: base-select) and selector(select::picker(select)) {
+    select.orla-select, select.orla-select::picker(select) {
+      appearance: base-select;
+    }
+    select.orla-select {
+      gap: 10px;
+    }
+    select.orla-select::picker-icon {
+      content: "";
+      inline-size: 7px;
+      block-size: 7px;
+      flex: none;
+      margin-inline-end: 3px;
+      align-self: center;
+      border: solid var(--muted);
+      border-width: 0 1.5px 1.5px 0;
+      transform: translateY(-2px) rotate(45deg);
+    }
+    select.orla-select:open::picker-icon {
+      transform: translateY(2px) rotate(225deg);
+    }
+    select.orla-select::picker(select) {
+      margin-block: 4px;
+      max-inline-size: min(26rem, calc(100vi - 20px));
+      max-block-size: min(16rem, calc(100dvh - 28px));
+      padding: 4px;
+      border: 1px solid var(--select-border);
+      border-radius: 8px;
+      background: var(--select-picker-surface);
+      color: var(--text);
+      box-shadow: 0 8px 24px #0005;
+    }
+    select.orla-select option {
+      min-block-size: 34px;
+      padding: 6px 9px;
+      border-radius: 5px;
+      line-height: 1.35;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+    select.orla-select option:checked {
+      background: var(--active-surface);
+      font-weight: 600;
+    }
+    select.orla-select option:enabled:hover,
+    select.orla-select option:focus-visible {
+      background: var(--hover);
+      outline: 1px solid var(--select-border);
+      outline-offset: -1px;
+    }
+    select.orla-select option::checkmark {
+      order: 1;
+      margin-inline-start: auto;
+      padding-inline-start: 8px;
+      color: var(--select-border-active);
+    }
+    select.orla-select option:disabled {
+      color: var(--muted);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  select.orla-select {
+    transition: background-color var(--motion-fast) var(--ease-out), border-color var(--motion-fast) var(--ease-out);
+  }
+  @media (forced-colors: none) {
+    @supports (appearance: base-select) and selector(select::picker(select)) {
+      select.orla-select::picker-icon {
+        transition: transform var(--motion-fast) var(--ease-out);
+      }
+      select.orla-select:open::picker(select) {
+        animation: orla-select-enter var(--motion-fast) var(--ease-out) both;
+      }
+    }
+  }
+}
+@keyframes orla-select-enter {
+  from { translate: 0 -2px; }
+  to { translate: 0 0; }
+}
+
+@media (forced-colors: active) {
+  select.orla-select {
+    background: Canvas;
+    color: CanvasText;
+    border-color: ButtonText;
+  }
+  select.orla-select:disabled { color: GrayText; border-color: GrayText; }
+  select.orla-select:focus-visible { outline-color: Highlight; }
+}

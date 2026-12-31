@@ -1,0 +1,127 @@
+/* Desktop settings: keep neutral chrome and functional colors from the app. */
+dialog.orla-settings-dialog {
+  --settings-border: color-mix(in srgb, var(--text) 22%, var(--toolbar));
+  --settings-focus: color-mix(in srgb, var(--text) 65%, var(--accent));
+  --settings-radius: 9px;
+  max-inline-size: calc(100vi - 24px);
+  max-block-size: calc(100dvh - 24px);
+  padding: clamp(14px, 3vi, 22px);
+  overflow: hidden;
+}
+dialog.orla-settings-dialog[open] { display: flex; flex-direction: column; }
+.orla-settings-dialog .dialog-heading,
+.orla-settings-dialog footer.dialog-actions { flex: 0 0 auto; }
+#quick-setup-form { display: flex; flex-direction: column; min-block-size: 0; }
+.orla-settings-dialog .settings-scroll {
+  min-block-size: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  scroll-padding: 8px;
+  margin-inline: -4px;
+  padding: 4px;
+}
+.orla-settings-dialog .dialog-heading { margin-block: 0 10px; }
+.orla-settings-dialog .dialog-heading h2 { font-size: 18px; margin: 0; }
+.orla-settings-dialog .settings-scroll > p:first-child { margin: 0 0 16px; line-height: 1.45; color: var(--muted); }
+.orla-settings-dialog :is(button, input, select):focus-visible {
+  outline: 2px solid var(--settings-focus);
+  outline-offset: 2px;
+}
+.orla-settings-dialog button:not(.icon) { min-block-size: 36px; }
+.orla-settings-dialog .dialog-actions { gap: 6px; }
+.orla-settings-dialog .dialog-actions > button { max-inline-size: 100%; white-space: normal; }
+.orla-settings-dialog .dialog-actions > button:not(.primary):not(.danger):not([type="submit"]) {
+  border: 1px solid var(--settings-border);
+}
+.orla-settings-dialog .settings-section {
+  min-inline-size: 0;
+  margin: 0 0 14px;
+  padding: 0;
+  border: none;
+}
+.orla-settings-dialog .settings-section > legend,
+.orla-settings-dialog h3 {
+  margin: 0 0 7px;
+  padding: 0;
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--text);
+}
+.orla-settings-dialog .settings-hint {
+  margin: 6px 0 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.orla-settings-dialog .settings-hint:empty,
+.orla-settings-dialog #appearance-accent-hint:empty { display: none; }
+
+#appearance-dialog .theme-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 70px), 1fr));
+  gap: 6px;
+  margin: 0;
+}
+#appearance-dialog .theme-grid label {
+  min-block-size: 54px;
+  border-radius: var(--settings-radius);
+  padding: 8px 4px;
+  background: var(--night);
+}
+#appearance-dialog .theme-grid label:has(input:checked) {
+  border-color: var(--settings-focus);
+  background: var(--active-surface);
+  font-weight: 650;
+}
+#appearance-dialog .theme-grid label:hover { background: var(--hover); }
+#appearance-dialog .theme-grid label:has(input:focus-visible) {
+  outline-color: var(--settings-focus);
+}
+#appearance-dialog .appearance-interface { margin-block-start: 12px; }
+#appearance-dialog .setting-row {
+  min-block-size: 44px;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+#appearance-dialog #appearance-reset-accent { border: 1px solid var(--settings-border); }
+.quick-setup-summary {
+  padding: 10px 12px;
+  margin-block: 5px 10px;
+  border: 1px solid var(--settings-border);
+  border-radius: var(--settings-radius);
+  background: var(--night);
+}
+#quick-setup-preview {
+  background: none;
+  margin: 0;
+  padding: 0;
+}
+#tab-dialog .tab-dialog-title { color: var(--muted); }
+#tab-dialog .tab-dialog-actions button {
+  padding: 8px 10px;
+  border-radius: 6px;
+}
+#tab-dialog .tab-dialog-actions kbd {
+  padding: 2px 4px;
+  border: 1px solid var(--settings-border);
+  border-radius: 4px;
+  white-space: nowrap;
+}
+#tab-dialog [type="submit"] { padding-inline: 10px; }
+#tab-menu-move-note:not(:empty) { color: var(--text); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .orla-settings-dialog button,
+  #appearance-dialog .theme-grid label {
+    transition: background-color var(--motion-fast) var(--ease-out), border-color var(--motion-fast) var(--ease-out);
+  }
+}
+@media (forced-colors: active) {
+  dialog.orla-settings-dialog { --settings-border: ButtonText; --settings-focus: Highlight; border: 1px solid CanvasText; }
+  #appearance-dialog .theme-grid label:has(input:checked) { border-color: Highlight; border-width: 2px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  dialog.orla-settings-dialog[open] { animation: none; }
+}
+
