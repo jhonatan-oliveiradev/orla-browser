@@ -14,13 +14,13 @@ Na Vercel, selecione o preset **Next.js** e configure `website` como **Root Dire
 
 ## Download
 
-Os botões de download apontam para o GitHub Releases, não para o GitHub Actions: os artefatos do Actions pedem login e expiram em 7 dias.
+Os botões de download apontam para o GitHub Releases do repositório [orla-releases](https://github.com/jhonatan-oliveiradev/orla-releases), não para o GitHub Actions: os artefatos do Actions pedem login e expiram em 7 dias.
 
-- `ORLA_DOWNLOAD_URL`: link direto do instalador publicado numa release, por exemplo `https://github.com/jhonatan-oliveiradev/orla-browser/releases/download/v0.1.0/<arquivo>-setup.exe`. Links do Actions são ignorados.
+- `ORLA_DOWNLOAD_URL`: link direto do instalador publicado numa release, por exemplo `https://github.com/jhonatan-oliveiradev/orla-releases/releases/download/v0.1.0/<arquivo>-setup.exe`. Links do Actions são ignorados.
 - `ORLA_DOWNLOAD_VERSION` e `ORLA_DOWNLOAD_SIZE` (opcionais): versão e tamanho mostrados ao lado do botão, como `0.1.0` e `6.8 MB`.
 - `ORLA_SITE_URL` (opcional): endereço público do site, usado no canonical, no sitemap e no cartão social. O padrão é `https://orla-browser.apps.enex.studio`.
 
-Sem `ORLA_DOWNLOAD_URL`, o botão abre a página da última release. A seção também avisa sobre o alerta do SmartScreen, porque o build ainda não é assinado.
+Sem `ORLA_DOWNLOAD_URL`, o botão abre a página da última release do orla-releases. A seção também avisa sobre o alerta do SmartScreen, porque o build ainda não é assinado.
 
 ## Inside Orla
 
