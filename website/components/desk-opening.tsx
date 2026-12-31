@@ -151,25 +151,22 @@ export function DeskOpening() {
     document.addEventListener('pointerdown',finish,{once:true});
     media.addEventListener('change',onMotionChange);
     document.addEventListener('visibilitychange',syncMotion);
-    const navigation=performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming|undefined;
-    const reload=navigation?.type==='reload';
+    // The full sequence plays once per browser session. The title is never hidden, so it can paint first.
+    let seen=false;
+    try { seen=sessionStorage.getItem('orla-opening')==='1'; sessionStorage.setItem('orla-opening','1'); } catch {}
     const motionNodes=root.querySelectorAll('[data-orla-reveal]:not([data-orla-line])');
-    const titleLines=root.querySelectorAll('[data-orla-line]');
     stage?.addEventListener('pointermove',follow as EventListener);
     stage?.addEventListener('pointerleave',leave);
     resize();
-    if(media.matches||(!reload&&(location.hash||scrollY>6))||!dots.length){
+    if(media.matches||seen||location.hash||scrollY>6||!dots.length){
       finish();
     } else {
-      // A reload starts the motion sequence from the top. In-page links remain ordinary anchors.
-      if(reload&&scrollY>0)window.scrollTo({top:0,behavior:'instant'});
       root.dataset.opening='true';
       paint.dataset.phase='forming';
       logo.hidden=false;
       const mark=root.querySelector('[data-orla-logo]');
       texture.spread=0;
       gsap.set(motionNodes,{opacity:0,y:16,filter:'blur(6px)'});
-      gsap.set(titleLines,{opacity:0,yPercent:24,clipPath:'inset(0 -0.11em 100% -0.11em)'});
       gsap.set(mark,{opacity:0}); gsap.set(paint,{opacity:0});
       intro=gsap.timeline({onComplete:finish});
       intro.to(pose,{gather:1,duration:1.06,ease:'power3.out',onUpdate:drawMark},0);
@@ -178,7 +175,6 @@ export function DeskOpening() {
       intro.to(mark,{opacity:1,duration:.22},2.03);
       const firstBeat=[...motionNodes].slice(0,3), lastBeat=[...motionNodes].slice(3);
       intro.to(firstBeat,{opacity:1,y:0,filter:'blur(0px)',stagger:.08,duration:.39,ease:'power2.out'},2.04);
-      intro.to(titleLines,{opacity:1,yPercent:0,clipPath:'inset(-0.14em -0.11em -0.21em -0.11em)',stagger:.19,duration:.65,ease:'power3.out'},2.21);
       intro.to(lastBeat,{opacity:1,y:0,filter:'blur(0px)',stagger:.13,duration:.47,ease:'power2.out'},2.65);
     }
     return ()=>{
