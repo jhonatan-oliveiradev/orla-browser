@@ -102,9 +102,10 @@
   .desk-native-page h3{font-size:23px;overflow-wrap:anywhere}
   .desk-native-page p:not(.desk-native-overline){font-size:12px}
   .desk-native-status{grid-template-columns:1fr auto;padding:8px}
-  .desk-native-status p{display:none}
+  .desk-native-status p span{display:none}
   .desk-native-status>span{display:none}
-  .desk-native-status{grid-template-columns:1fr}
+  .desk-native-status{grid-template-columns:1fr;gap:6px}
+  .desk-native-status p{padding-inline:4px}
   .desk-native-chapters{justify-content:space-between}
   .desk-native-devtools{display:none}
   .desk-native-themes{display:none!important}
@@ -240,3 +241,4 @@
   .desk-native-window,.desk-native-window *{transition-property:background-color,border-color,color,box-shadow;transition-duration:.32s;transition-timing-function:cubic-bezier(.2,.7,.25,1)}
   .desk-native-window .desk-native-themes button{transition-property:background-color,border-color,box-shadow,transform}
 }
+.desk-native-session,.desk-native-sessions button{font-size:13px}

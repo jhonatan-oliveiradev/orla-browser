@@ -48,7 +48,7 @@ export function DeskFilm() {
     <video ref={video} aria-label="Orla product film, 15 seconds, no audio" muted loop playsInline preload="none" poster="/orla-assembly/orla-reel-poster.webp" width="1280" height="720" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}>
       <source src="/orla-assembly/orla-reel.webm" type="video/webm" /><source src="/orla-assembly/orla-reel.mp4" type="video/mp4" />
     </video>
-    <button type="button" className="desk-film-toggle" onClick={toggle} aria-pressed={!playing}>{playing ? <Pause size={15} /> : <Play size={15} />}{playing ? 'Pause' : 'Play'}</button>
+    <button type="button" className="desk-film-toggle" onClick={toggle} aria-label={playing ? "Pause the film" : "Play the film"}>{playing ? <Pause size={15} /> : <Play size={15} />}{playing ? 'Pause' : 'Play'}</button>
     <figcaption>Make Room · 15 seconds · No audio</figcaption>
   </figure>;
 }
