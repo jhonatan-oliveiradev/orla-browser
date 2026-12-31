@@ -16,14 +16,16 @@ const spaces = {
 type Workspace = keyof typeof spaces;
 type Page = typeof names[number] | 'Capture';
 
-/* The five themes from Orla's appearance settings (ui/appearance.js), shown on a dark surface. */
+/* The five themes, with the colors Orla's own interface uses (ui/orla.css). */
 const themes = [
-  { name: 'Lima', accent: '#d9ff74' },
-  { name: 'Lavanda', accent: '#c8b7ff' },
-  { name: 'Areia', accent: '#dbcfbb' },
-  { name: 'Oceano', accent: '#80e6dc' },
-  { name: 'Grafite', accent: '#e2e4eb' },
+  { key: 'lima', name: 'Lima', night: '#141310', toolbar: '#201e1a', graphite: '#2c2821', text: '#eee7da', muted: '#c1b5a2', accent: '#d9ff74', line: '#4b4337', hover: '#3c372d' },
+  { key: 'lavanda', name: 'Lavanda', night: '#17151d', toolbar: '#211e2a', graphite: '#2d2939', text: '#eee7da', muted: '#c7bdce', accent: '#c8b7ff', line: '#524861', hover: '#3a334a' },
+  { key: 'areia', name: 'Areia', night: '#eee7da', toolbar: '#e7ddcd', graphite: '#dbcfbb', text: '#141310', muted: '#564c3c', accent: '#42521a', line: '#a49680', hover: '#d2c4ad' },
+  { key: 'oceano', name: 'Oceano', night: '#101a23', toolbar: '#182733', graphite: '#203442', text: '#e6f0f4', muted: '#a9c1cc', accent: '#80e6dc', line: '#395663', hover: '#2b4551' },
+  { key: 'grafite', name: 'Grafite', night: '#16161a', toolbar: '#222227', graphite: '#303038', text: '#f0f0f3', muted: '#c0c0c8', accent: '#e2e4eb', line: '#4e4e59', hover: '#404049' },
 ] as const;
+type Theme = typeof themes[number];
+const themeStyle = (t: Theme) => ({ '--nw-night': t.night, '--nw-toolbar': t.toolbar, '--nw-graphite': t.graphite, '--nw-text': t.text, '--nw-muted': t.muted, '--nw-accent': t.accent, '--nw-line': t.line, '--nw-hover': t.hover }) as CSSProperties;
 
 const sample = { hex: '#94B9D9', rgb: 'rgb(148 185 217)', hsl: 'hsl(208 49% 72%)', oklch: 'oklch(0.77 0.06 245)' };
 type Format = keyof typeof sample;
@@ -158,7 +160,7 @@ export function DeskNativeStage({ shots = {} }: { shots?: ChapterShots }) {
           : 'The browser layout with sample tabs. Use the numbers under the window to go through six things you can do in it.'}</p>
         {choreography && <span className="desk-takeover-hint"><ArrowDown size={15} /> Scroll to look inside</span>}
       </div>
-      <div className="desk-native-window" ref={frame} aria-label="Interactive Orla browser preview" style={{ '--nw-accent': themes[theme].accent } as CSSProperties}>
+      <div className="desk-native-window" ref={frame} aria-label="Interactive Orla browser preview" data-theme={themes[theme].key} style={themeStyle(themes[theme])}>
         <div className="desk-native-toolbar">
           <button aria-label="Toggle tabs sidebar" aria-expanded={sidebar} onClick={() => setSidebar(!sidebar)}><PanelLeft size={17} /></button>
           <div className="desk-native-nav">
@@ -182,9 +184,9 @@ export function DeskNativeStage({ shots = {} }: { shots?: ChapterShots }) {
             <ul>{tabs.map((label, i) => label.toLowerCase().includes(filter.toLowerCase()) && <li key={label}>
               <button aria-current={tab === i ? 'page' : undefined} onClick={() => openTab(i)}><Globe size={15} />{label}</button>
             </li>)}</ul>
-            <div className="desk-native-themes" role="group" aria-label="Theme">
-              <span>Theme · {themes[theme].name}</span>
-              <div>{themes.map((item, i) => <button key={item.name} type="button" aria-label={item.name} aria-pressed={theme === i} title={item.name} style={{ background: item.accent }} onClick={() => setTheme(i)} />)}</div>
+            <div className="desk-native-themes" role="group" aria-labelledby="desk-native-theme-label">
+              <span id="desk-native-theme-label">Theme · <b aria-live="polite">{themes[theme].name}</b></span>
+              <div>{themes.map((item, i) => <button key={item.key} type="button" aria-label={item.name + ' theme'} aria-pressed={theme === i} title={item.name} style={{ background: `linear-gradient(135deg, ${item.graphite} 50%, ${item.accent} 50%)` }} onClick={() => setTheme(i)} />)}</div>
             </div>
           </aside>}
           <div className="desk-native-viewport">
