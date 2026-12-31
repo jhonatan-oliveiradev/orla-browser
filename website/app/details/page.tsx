@@ -1,9 +1,15 @@
+import '@fontsource-variable/space-grotesk';
 import { ArrowDownRight, ArrowUpRight } from 'lucide-react';
+import '../tide.css';
+import '../orbit.css';
+import '../voyage.css';
+import '../flight.css';
 import { WorkspaceDemo } from '../../components/workspace-demo';
+import { downloadInfo } from '../../lib/download';
 
-const project = 'https://github.com/jhonatan-oliveiradev/orla-browser';
-const download = process.env.ORLA_DOWNLOAD_URL;
-const preview = download ?? project + '/actions/workflows/windows-installer.yml';
+export const metadata = { robots: { index: false, follow: true } };
+
+const { href: preview, direct: download } = downloadInfo();
 const chapters = [
   ['Workspaces', 'Keep the tabs for each project together. Pick up where you left off.'],
   ['Split view', 'Put two pages side by side and drag the divider until both fit.'],
@@ -59,7 +65,7 @@ export default function Details() {
         <p className="flight-label">Orla Browser <i/> Experimental preview</p>
         <h2 id="footer-title">Open your<br/> first <em>space.</em></h2>
         <p>Available as an experimental preview for Windows x64.</p>
-        <a className="flight-link" href={preview}>{download?'Download preview':'View previews on GitHub'} <ArrowUpRight size={19}/></a>
+        <a className="flight-link" href={preview}>{download?'Download preview':'See releases on GitHub'} <ArrowUpRight size={19}/></a>
       </div>
       <div className="flight-credits">
         <a href="https://sketchfab.com/3d-models/theia-prime-f-the-black-hole-ebe9353f4766419e8b52ff0243e749a2">Theia Prime F: ADITYA 3D</a>

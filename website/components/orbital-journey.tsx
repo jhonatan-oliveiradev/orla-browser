@@ -96,7 +96,7 @@ export function OrbitalJourney({preview,downloadable}:{preview:string;downloadab
       </section>)}
       <section className="journey-shot journey-end" data-journey-active={active===7} aria-hidden={enhanced&&active!==7} inert={enhanced&&active!==7}>
         <div className="journey-cta"><h2>Try Orla<br/><em>on Windows.</em></h2>
-          <a className="journey-button" href={preview}>{downloadable?'Download preview':'View previews on GitHub'} <span className="journey-arrow" aria-hidden>↗</span></a>
+          <a className="journey-button" href={preview}>{downloadable?'Download preview':'See releases on GitHub'} <span className="journey-arrow" aria-hidden>↗</span></a>
           <a className="journey-button" href="/details#demo">Try the demo <span className="journey-arrow" aria-hidden>↗</span></a><a className="journey-button" href="/details#perguntas">FAQ <span className="journey-arrow" aria-hidden>↗</span></a>
           {enhanced&&<button className="journey-button" onClick={replay}>Replay opening ↺</button>}
           <p>An experimental build for Windows x64.</p>

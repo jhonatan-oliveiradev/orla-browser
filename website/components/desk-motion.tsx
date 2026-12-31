@@ -1,8 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { fieldNotes, OrlaFeatureScene } from './orla-feature-scenes';
+import { Check, Link2, Pause, Play } from 'lucide-react';
 
 export function DeskMobileMenu({ links }: { links: ReadonlyArray<readonly [string, string]> }) {
   const menu = useRef<HTMLDetailsElement>(null);
@@ -19,54 +18,56 @@ export function DeskMobileMenu({ links }: { links: ReadonlyArray<readonly [strin
   </details>;
 }
 
-export function DeskTour() {
-  const [active, setActive] = useState(0);
-  const items = useRef<(HTMLLIElement | null)[]>([]);
-  const plate = useRef<HTMLElement>(null);
+/* The product film plays muted while it is on screen, with a pause button instead of native controls. */
+export function DeskFilm() {
+  const video = useRef<HTMLVideoElement>(null);
+  const [playing, setPlaying] = useState(false);
+  const paused = useRef(false);
 
   useEffect(() => {
-    const wide = matchMedia('(min-width: 901px)');
-    const observer = new IntersectionObserver((entries) => {
-      if (!wide.matches) return;
-      const entry = entries.find((item) => item.isIntersecting);
-      if (entry) setActive(Number((entry.target as HTMLElement).dataset.chapter));
-    }, { rootMargin: '-42% 0px -42% 0px' });
-    items.current.forEach((item) => { if (item) observer.observe(item); });
+    const el = video.current;
+    if (!el) return;
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+    if (reduce.matches) paused.current = true;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting && !paused.current) { el.preload = 'auto'; el.play().catch(() => setPlaying(false)); }
+      else if (!entry.isIntersecting) el.pause();
+    }, { threshold: .4 });
+    observer.observe(el);
     return () => observer.disconnect();
   }, []);
 
-  function select(index: number, source: 'arrow' | 'chapter') {
-    const next = Math.min(fieldNotes.length - 1, Math.max(0, index));
-    setActive(next);
-    const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
-    if (source === 'arrow' && matchMedia('(min-width: 901px)').matches) {
-      items.current[next]?.scrollIntoView({ block: 'center', behavior });
-    }
-    if (source === 'chapter' && !matchMedia('(min-width: 901px)').matches) {
-      plate.current?.scrollIntoView({ block: 'start', behavior });
-    }
+  function toggle() {
+    const el = video.current;
+    if (!el) return;
+    if (el.paused) { paused.current = false; el.play().catch(() => setPlaying(false)); }
+    else { paused.current = true; el.pause(); }
   }
 
-  return <div className="desk-tour">
-    <div className="desk-stage">
-      <figure ref={plate} className="desk-plate" id="desk-feature-preview">
-        <figcaption><span>Orla / Product walkthrough</span><span>0{active + 1} / 0{fieldNotes.length}</span></figcaption>
-        <OrlaFeatureScene key={active} index={active} active />
-        <div className="desk-stage-bottom">
-          <span aria-live="polite">{fieldNotes[active].name}</span>
-          <div>
-            <button type="button" onClick={() => select(active - 1, 'arrow')} disabled={active === 0} aria-label="Previous feature"><ChevronLeft size={17} /></button>
-            <button type="button" onClick={() => select(active + 1, 'arrow')} disabled={active === fieldNotes.length - 1} aria-label="Next feature"><ChevronRight size={17} /></button>
-          </div>
-        </div>
-      </figure>
-    </div>
-    <ol className="desk-steps">
-      {fieldNotes.map((note, index) => <li key={note.name} ref={(node) => { items.current[index] = node; }} data-chapter={index}>
-        <button aria-controls="desk-feature-preview" aria-current={active === index ? 'step' : undefined} type="button" onClick={() => select(index, 'chapter')}>
-          <span className="desk-index">0{index + 1}</span><span><strong>{note.name}</strong><span>{note.summary}</span></span>
-        </button>
-      </li>)}
-    </ol>
-  </div>;
+  return <figure className="desk-film">
+    <video ref={video} aria-label="Orla product film, 15 seconds, no audio" muted loop playsInline preload="none" poster="/orla-assembly/orla-reel-poster.webp" width="1280" height="720" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}>
+      <source src="/orla-assembly/orla-reel.webm" type="video/webm" /><source src="/orla-assembly/orla-reel.mp4" type="video/mp4" />
+    </video>
+    <button type="button" className="desk-film-toggle" onClick={toggle} aria-pressed={!playing}>{playing ? <Pause size={15} /> : <Play size={15} />}{playing ? 'Pause' : 'Play'}</button>
+    <figcaption>Make Room · 15 seconds · No audio</figcaption>
+  </figure>;
+}
+
+/* On a phone, offer the page link for later instead of a Windows installer. */
+export function DeskCopyLink() {
+  const [done, setDone] = useState<'idle' | 'copied' | 'failed'>('idle');
+  async function share() {
+    const url = location.origin + location.pathname + '#download';
+    try {
+      if (navigator.share) { await navigator.share({ title: 'Orla Browser for Windows', url }); return; }
+      await navigator.clipboard.writeText(url);
+      setDone('copied');
+    } catch (error) {
+      if ((error as DOMException)?.name !== 'AbortError') setDone('failed');
+    }
+  }
+  return <button type="button" className="desk-button desk-copy-link" onClick={share}>
+    {done === 'copied' ? <Check size={16} /> : <Link2 size={16} />}
+    {done === 'copied' ? 'Link copied' : done === 'failed' ? 'Copy failed, use the address bar' : 'Send the link to my PC'}
+  </button>;
 }
