@@ -113,7 +113,6 @@
 @media(max-width:680px){.desk-takeover-stick{padding:55px var(--desk-pad);gap:24px}.desk-native-window{min-height:358px;aspect-ratio:auto}}
 
 /* Accent from the selected Orla theme. */
-.desk-native-window{--nw-accent:#80e6dc}
 .desk-native-workspace b{background:var(--nw-accent)}
 .desk-native-sidebar li button[aria-current]{box-shadow:inset 2px 0 0 var(--nw-accent)}
 .desk-native-page .desk-native-overline{color:color-mix(in oklab,var(--nw-accent) 72%,#9dc4cb)}
@@ -183,3 +182,61 @@
 @media(max-width:680px),(pointer:coarse){.desk-copy-link{display:inline-flex}}
 @media(max-width:680px){.desk-download-actions{justify-content:stretch;width:100%}.desk-download-actions .desk-button{flex:1}}
 @media(prefers-reduced-motion:reduce){.desk-native-handle i{transition:none}}
+
+/* Orla's themes repaint the whole demo window. Oceano is the default and matches the original palette. */
+.desk-native-window{
+  --nw-night:#101a23;--nw-toolbar:#182733;--nw-graphite:#203442;--nw-text:#e6f0f4;--nw-muted:#a9c1cc;--nw-accent:#80e6dc;--nw-line:#395663;--nw-hover:#2b4551;
+  --nw-field:color-mix(in srgb,var(--nw-night) 70%,var(--nw-toolbar));
+  --nw-raised:color-mix(in srgb,var(--nw-graphite) 72%,var(--nw-night));
+  --nw-active:color-mix(in srgb,var(--nw-accent) 14%,var(--nw-graphite));
+  background:var(--nw-night);color:var(--nw-text);border-color:var(--nw-line);
+}
+.desk-native-window :is(.desk-native-toolbar,.desk-native-status){background:var(--nw-toolbar);border-color:var(--nw-line)}
+.desk-native-window .desk-native-sidebar{background:var(--nw-toolbar);border-color:var(--nw-line)}
+.desk-native-window .desk-native-viewport{background:var(--nw-night)}
+.desk-native-window .desk-native-home-nav{background:color-mix(in srgb,var(--nw-toolbar) 60%,transparent);border-color:var(--nw-line)}
+.desk-native-window :is(.desk-native-address,.desk-native-filter,.desk-native-search){background:var(--nw-field);border-color:var(--nw-line);color:var(--nw-muted)}
+.desk-native-window :is(.desk-native-address,.desk-native-filter,.desk-native-search):focus-within{border-color:var(--nw-accent)}
+.desk-native-window :is(.desk-native-address,.desk-native-filter,.desk-native-search) input{color:var(--nw-text)}
+.desk-native-window :is(input,textarea)::placeholder{color:var(--nw-muted);opacity:.85}
+.desk-native-window :is(.desk-native-icons,.desk-native-address kbd,.desk-native-side-title,.desk-native-themes,.desk-native-status>span){color:var(--nw-muted)}
+.desk-native-window .desk-native-themes b{font-weight:500;color:var(--nw-text)}
+.desk-native-window .desk-native-toolbar button:is(:hover,[aria-pressed=true]),
+.desk-native-window .desk-native-home-nav button:is(:hover,[aria-pressed=true]),
+.desk-native-window .desk-native-sidebar li button:is(:hover,[aria-current]){background:var(--nw-active);color:var(--nw-text)}
+.desk-native-window .desk-native-toolbar button[aria-pressed=true]{color:var(--nw-accent)}
+.desk-native-window .desk-native-home-nav button{color:var(--nw-muted)}
+.desk-native-window .desk-native-workspace{background:var(--nw-raised);border-color:var(--nw-line)}
+.desk-native-window .desk-native-workspace b{color:var(--nw-night)}
+.desk-native-window .desk-native-page p{color:var(--nw-muted)}
+.desk-native-window .desk-native-page .desk-native-overline{color:var(--nw-accent)}
+.desk-native-window :is(.desk-native-bookmarks,.desk-native-toast,.desk-native-export,.desk-native-css,.desk-native-status p span){color:var(--nw-muted)}
+.desk-native-window :is(.desk-native-bookmarks button,.desk-native-session,.desk-native-sessions button){background:var(--nw-raised);border-color:var(--nw-line);color:var(--nw-text)}
+.desk-native-window :is(.desk-native-workspace,.desk-native-bookmarks button,.desk-native-session,.desk-native-sessions button):is(:hover,:focus-visible){background:var(--nw-hover);border-color:var(--nw-accent);color:var(--nw-text)}
+.desk-native-window :is(.desk-native-spec div,.desk-native-sessions li,.desk-native-chip,.desk-native-widgets>div,.desk-native-results){background:var(--nw-raised);border-color:var(--nw-line)}
+.desk-native-window :is(.desk-native-spec dt,.desk-native-sessions small,.desk-native-results small,.desk-native-results button span,.desk-native-widgets :is(small,label,span)){color:var(--nw-muted)}
+.desk-native-window :is(.desk-native-spec dd,.desk-native-widgets textarea){color:var(--nw-text)}
+.desk-native-window .desk-native-widgets textarea{background:var(--nw-field)}
+.desk-native-window .desk-native-results button:hover{background:var(--nw-hover)}
+.desk-native-window .desk-native-picker [role=group]{border-color:var(--nw-line)}
+.desk-native-window .desk-native-picker [role=group] button{color:var(--nw-muted)}
+.desk-native-window .desk-native-picker [role=group] button[aria-pressed=true]{background:var(--nw-active);color:var(--nw-text)}
+.desk-native-window .desk-native-mini{background:var(--nw-field);border-color:var(--nw-line)}
+.desk-native-window .desk-native-mini span{background:var(--nw-line)}
+.desk-native-window .desk-native-mini span+span{background:var(--nw-accent)}
+.desk-native-window .desk-native-second{background:color-mix(in srgb,var(--nw-toolbar) 70%,transparent)}
+.desk-native-window .desk-native-devtools{background:var(--nw-field);border-color:var(--nw-line)}
+.desk-native-window .desk-native-devtools pre{color:var(--nw-text)}
+.desk-native-window .desk-native-devtools .desk-native-overline{color:var(--nw-muted)}
+.desk-native-window .desk-native-chapters button{color:var(--nw-muted)}
+.desk-native-window .desk-native-chapters button:hover{background:var(--nw-hover);color:var(--nw-text)}
+.desk-native-window .desk-native-themes button{border-color:var(--nw-toolbar);box-shadow:0 0 0 1px var(--nw-line)}
+.desk-native-window .desk-native-themes button[aria-pressed=true]{box-shadow:0 0 0 2px var(--nw-toolbar),0 0 0 3.5px var(--nw-accent)}
+.desk-native-window .desk-native-themes button:focus-visible{outline:2px solid var(--nw-accent);outline-offset:4px}
+@media(prefers-reduced-motion:no-preference){.desk-native-window .desk-native-themes button:hover{transform:scale(1.12)}}
+.desk-native-window[data-theme=areia]{box-shadow:0 23px 85px #0007}
+.desk-native-window[data-theme=areia] ::selection{background:#42521a;color:#eee7da}
+@media(prefers-reduced-motion:no-preference){
+  .desk-native-window,.desk-native-window *{transition-property:background-color,border-color,color,box-shadow;transition-duration:.32s;transition-timing-function:cubic-bezier(.2,.7,.25,1)}
+  .desk-native-window .desk-native-themes button{transition-property:background-color,border-color,box-shadow,transform}
+}
